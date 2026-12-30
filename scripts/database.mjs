@@ -24,7 +24,7 @@ const ask = (text) => new Promise((ok) => {
 });
 
 if (!existsSync(FILE)) stop("Run npm run dev once first. It makes the file .env.local.");
-const given = clipboard() ?? find(await ask("\n  Paste the connection string and press Enter:\n  "));
+const given = find(process.argv.slice(2).join(" ")) ?? clipboard() ?? find(await ask("\n  Paste the connection string and press Enter:\n  "));
 if (!given) stop("That is not a connection string. It starts with postgresql://");
 if (given.includes("****")) stop("The password is hidden in what you copied. Press Show password in Neon, then copy again.");
 
