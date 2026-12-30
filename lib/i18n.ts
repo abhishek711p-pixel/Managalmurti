@@ -14,8 +14,8 @@ const en = {
   joinTitle: "Want to sell our products?", joinText: "Send your name and number. Our team will call and explain the terms before you decide anything.", joinBtn: "Send an enquiry",
   allProducts: "All products", newest: "Newest first", low: "Price, low to high", high: "Price, high to low", sort: "Sort by", anySize: "Any size", size: "Size", apply: "Apply",
   noneTitle: "Nothing matches that", noneText: "Try another word or look at all products.", results: (n: number) => (n === 1 ? "1 product" : `${n} products`),
-  mrp: "MRP", off: (n: number) => `${n}% off`, taxes: "Inclusive of all taxes", inStock: "In stock", lowStock: (n: number) => `Only ${n} left`, out: "Out of stock",
-  lowLeft: "Only {n} left", sizes: "Size", details: "Details", madeBy: "Made or packed by", origin: "Country of origin", askTitle: "Interested in this product?", askText: "Leave your number and we will call you.", whatsapp: "Ask on WhatsApp",
+  mrp: "MRP", off: (n: number) => `${n}% off`, taxes: "Inclusive of all taxes", inStock: "In stock", out: "Out of stock",
+  lowLeft: "Only {n} left", sizes: "Size", details: "Details", madeBy: "Made or packed by", origin: "Country of origin", askText: "Leave your number and we will call you.", whatsapp: "Ask on WhatsApp",
   mission: "Our mission", vision: "Our vision", contactTitle: "Talk to us", contactText: "Call, write, or leave your number and we will call back.", contactSoon: "Our phone number and address will be listed here soon. Until then, use the form.",
   phone: "Phone", email: "Email", address: "Address", hours: "Hours", complaintTitle: "Complaints",
   name: "Your name", mobile: "Mobile number", city: "City or town", message: "Message", optional: "optional", send: "Send", sending: "Sending", sentTitle: "Sent. We will call you.", sentText: "Your message has reached our team.",
@@ -37,8 +37,8 @@ const hi: typeof en = {
   joinTitle: "हमारे प्रोडक्ट बेचना चाहते हैं?", joinText: "अपना नाम और नंबर भेजें। आपके फ़ैसले से पहले हमारी टीम कॉल करके शर्तें समझाएगी।", joinBtn: "जानकारी माँगें",
   allProducts: "सभी प्रोडक्ट", newest: "नए पहले", low: "कीमत, कम से ज़्यादा", high: "कीमत, ज़्यादा से कम", sort: "क्रम", anySize: "कोई भी साइज़", size: "साइज़", apply: "लागू करें",
   noneTitle: "ऐसा कुछ नहीं मिला", noneText: "कोई दूसरा शब्द लिखें या सभी प्रोडक्ट देखें।", results: (n) => `${n} प्रोडक्ट`,
-  mrp: "MRP", off: (n) => `${n}% छूट`, taxes: "सभी टैक्स शामिल", inStock: "स्टॉक में है", lowStock: (n) => `सिर्फ़ ${n} बचे हैं`, out: "स्टॉक में नहीं है",
-  lowLeft: "सिर्फ़ {n} बचे हैं", sizes: "साइज़", details: "जानकारी", madeBy: "निर्माता या पैकर", origin: "मूल देश", askTitle: "यह प्रोडक्ट चाहिए?", askText: "अपना नंबर छोड़ें, हम आपको कॉल करेंगे।", whatsapp: "WhatsApp पर पूछें",
+  mrp: "MRP", off: (n) => `${n}% छूट`, taxes: "सभी टैक्स शामिल", inStock: "स्टॉक में है", out: "स्टॉक में नहीं है",
+  lowLeft: "सिर्फ़ {n} बचे हैं", sizes: "साइज़", details: "जानकारी", madeBy: "निर्माता या पैकर", origin: "मूल देश", askText: "अपना नंबर छोड़ें, हम आपको कॉल करेंगे।", whatsapp: "WhatsApp पर पूछें",
   mission: "हमारा मिशन", vision: "हमारा विज़न", contactTitle: "हमसे बात करें", contactText: "कॉल करें, लिखें या अपना नंबर छोड़ें। हम आपको कॉल करेंगे।", contactSoon: "हमारा फ़ोन नंबर और पता जल्द यहाँ आएगा। तब तक यह फ़ॉर्म भरें।",
   phone: "फ़ोन", email: "ईमेल", address: "पता", hours: "समय", complaintTitle: "शिकायत",
   name: "आपका नाम", mobile: "मोबाइल नंबर", city: "शहर या कस्बा", message: "संदेश", optional: "ज़रूरी नहीं", send: "भेजें", sending: "भेजा जा रहा है", sentTitle: "भेज दिया गया। हम आपको कॉल करेंगे।", sentText: "आपका संदेश हमारी टीम तक पहुँच गया है।",
@@ -50,7 +50,7 @@ const hi: typeof en = {
   missing: "यह पेज मौजूद नहीं है", missingText: "लिंक पुराना हो सकता है या प्रोडक्ट हटा दिया गया है।", back: "दुकान पर जाएँ",
 };
 
-export type Text = typeof en;
+type Text = typeof en;
 export async function getLang(): Promise<Lang> {
   return (await cookies()).get("lang")?.value === "hi" ? "hi" : "en";
 }

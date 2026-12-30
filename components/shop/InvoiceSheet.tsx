@@ -26,14 +26,16 @@ export function InvoiceSheet({ o, s }: { o: Order; s: Settings }) {
       </table>
       <dl className="sums">
         {tax ? <>
-          <div><dt>Taxable value{o.discount > 0 && ` (after coupon of ${inr(o.discount)})`}</dt><dd>{inr(taxable)}</dd></div>
+          <div><dt>Taxable value{o.discount + o.memberOff > 0 && ` (after ${[o.discount > 0 && `coupon of ${inr(o.discount)}`, o.memberOff > 0 && `member price of ${inr(o.memberOff)}`].filter(Boolean).join(" and ")})`}</dt><dd>{inr(taxable)}</dd></div>
           {same ? <><div><dt>CGST</dt><dd>{inr(gst - half)}</dd></div><div><dt>SGST</dt><dd>{inr(half)}</dd></div></> : <div><dt>IGST</dt><dd>{inr(gst)}</dd></div>}
         </> : <>
           {o.discount > 0 && <div><dt>Coupon {o.coupon}</dt><dd>−{inr(o.discount)}</dd></div>}
+          {o.memberOff > 0 && <div><dt>Member price</dt><dd>−{inr(o.memberOff)}</dd></div>}
           <div><dt>Delivery</dt><dd>{o.delivery ? inr(o.delivery) : "Free"}</dd></div>
           {o.codFee > 0 && <div><dt>Cash on delivery charge</dt><dd>{inr(o.codFee)}</dd></div>}
         </>}
-        <div className="sum-total"><dt>Total</dt><dd>{inr(o.total)}</dd></div>
+        <div className="sum-total"><dt>Total</dt><dd>{inr(o.total + o.walletUsed)}</dd></div>
+        {o.walletUsed > 0 && <><div><dt>Paid from wallet</dt><dd>−{inr(o.walletUsed)}</dd></div><div><dt>Balance paid</dt><dd>{inr(o.total)}</dd></div></>}
       </dl>
       <p className="hint">Sold and shipped by {s.registeredName || "Mangalmurti Network"}.{(s.complaintName || s.complaintEmail) && ` Complaints: ${[s.complaintName, s.complaintPhone, s.complaintEmail].filter(Boolean).join(", ")}.`}</p>
     </article>

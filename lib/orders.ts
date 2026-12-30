@@ -2,14 +2,15 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { quote, type CouponProblem } from "./bag";
 import { sql, tx, type Row, type Sql } from "./db";
+import { bookCommission, lockMember, orderMoved } from "./network";
 import { createPayment, onlineReady, paymentsOf, refundPayment } from "./razorpay";
 import { getSettings, iso, nextNumber } from "./store";
 import type { Address, Order, OrderEvent, OrderItem, OrderStatus, PayMethod } from "./types";
 
-export const HOLD_MINUTES = 30; // how long stock waits for an online payment
+const HOLD_MINUTES = 30; // how long stock waits for an online payment
 
 /* What can happen next. Anything not listed is refused, whoever asks. */
-export const NEXT: Record<OrderStatus, OrderStatus[]> = {
+const NEXT: Record<OrderStatus, OrderStatus[]> = {
   pending_payment: ["cancelled"],
   placed: ["confirmed", "cancelled"],
   confirmed: ["packed", "cancelled"],
@@ -30,7 +31,7 @@ export function returnUntil(o: Order, days: number) {
 const order = (r: Row, items: OrderItem[], events: OrderEvent[]): Order => ({
   id: r.id, no: r.no, token: r.token, customerId: r.customer_id, status: r.status, payMethod: r.pay_method, payStatus: r.pay_status,
   name: r.name, phone: r.phone, email: r.email, address: r.address, lang: r.lang, subtotal: r.subtotal, discount: r.discount, coupon: r.coupon,
-  delivery: r.delivery, codFee: r.cod_fee, total: r.total, customerNote: r.customer_note, shopNote: r.shop_note, reason: r.reason,
+  delivery: r.delivery, codFee: r.cod_fee, total: r.total, memberOff: r.member_off, walletUsed: r.wallet_used, commissionBase: r.commission_base, customerNote: r.customer_note, shopNote: r.shop_note, reason: r.reason,
   courier: r.courier, trackingNo: r.tracking_no, trackingUrl: r.tracking_url, invoiceNo: r.invoice_no, invoiceAt: iso(r.invoice_at),
   rzOrder: r.rz_order, rzPayment: r.rz_payment, refundRef: r.refund_ref, createdAt: iso(r.created_at)!, deliveredAt: iso(r.delivered_at), items, events,
 });
@@ -68,6 +69,7 @@ export async function placeOrder(p: PlaceInput): Promise<{ no: string; token: st
     if (!bag) return { problem: "empty" as const };
     await q("select v.id from variants v join bag_items i on i.product_id = v.product_id and i.size = v.size where i.bag_id = $1 order by v.id for update of v", [p.bag]);
     await q("select code from coupons where code = (select coupon from bags where id = $1) for update", [p.bag]);
+    if (p.customerId) await lockMember(q, p.customerId);
     const s = await getSettings(q);
     if (s.ordersOpen !== "yes") return { problem: "closed" as const };
     const b = await quote(q, p.bag, p.pay, s, p.address.phone);
@@ -83,10 +85,13 @@ export async function placeOrder(p: PlaceInput): Promise<{ no: string; token: st
     const free = b.total === 0;
     const status: OrderStatus = p.pay === "online" && !free ? "pending_payment" : "placed";
     const [{ id }] = await q<{ id: number }>(
-      `insert into orders (no, token, customer_id, status, pay_method, pay_status, name, phone, email, address, lang, subtotal, discount, coupon, delivery, cod_fee, total, customer_note)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) returning id`,
+      `insert into orders (no, token, customer_id, status, pay_method, pay_status, name, phone, email, address, lang, subtotal, discount, coupon, delivery, cod_fee, total, customer_note, member_off, wallet_used)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) returning id`,
       [no, token, p.customerId, status, p.pay, free ? "paid" : "pending", p.address.name, p.address.phone, p.email, JSON.stringify(p.address), p.lang,
-        b.subtotal, b.discount, b.discount ? b.coupon : null, b.delivery, p.pay === "cod" ? b.codFee : 0, b.total, p.note]);
+        b.subtotal, b.discount, b.discount ? b.coupon : null, b.delivery, p.pay === "cod" ? b.codFee : 0, b.total, p.note, b.memberOff, b.walletUse]);
+    if (b.walletUse > 0 && p.customerId)
+      await q("insert into wallet_entries (customer_id, wallet, amount, kind, order_id, note) values ($1, 'spend', $2, 'spend', $3, $4)", [p.customerId, -b.walletUse, id, `Paid for ${no}`]);
+    await bookCommission(q, id, p.customerId, b.base, s);
     for (const l of b.lines) {
       await q("update variants set stock = stock - $3 where product_id = $1 and size = $2", [l.productId, l.size, l.qty]);
       await q("insert into stock_moves (product_id, size, change, reason) values ($1,$2,$3,$4)", [l.productId, l.size, -l.qty, `Order ${no}`]);
@@ -95,7 +100,7 @@ export async function placeOrder(p: PlaceInput): Promise<{ no: string; token: st
     }
     await event(q, id, status, "customer");
     await q("delete from bag_items where bag_id = $1", [p.bag]);
-    await q("update bags set coupon = null where id = $1", [p.bag]);
+    await q("update bags set coupon = null, use_wallet = false where id = $1", [p.bag]);
     return { no, token };
   });
 }
@@ -132,6 +137,7 @@ async function move(q: Sql, no: string, to: OrderStatus, c: Change): Promise<boo
     const pay = o.pay_status === "paid" && o.total > 0 ? "refund_due" : o.pay_status === "pending" ? "none" : o.pay_status;
     await q("update orders set pay_status = $2 where id = $1", [o.id, pay]);
   }
+  await orderMoved(q, o as { id: number; customer_id: string | null; wallet_used: number }, to);
   await q("update orders set status = $2, reason = case when $3 <> '' then $3 else reason end where id = $1", [o.id, to, c.reason ?? ""]);
   await event(q, o.id, to, c.by, c.note ?? c.reason ?? "");
   return true;
@@ -229,7 +235,8 @@ export async function dashboard() {
   const days = await sql<{ day: string; total: number; orders: number }>(
     `select to_char(d, 'YYYY-MM-DD') as day, coalesce(sum(o.total), 0)::float8 as total, count(o.id)::int as orders
      from generate_series((now() at time zone 'Asia/Kolkata')::date - 29, (now() at time zone 'Asia/Kolkata')::date, interval '1 day') d
-     left join orders o on (o.created_at at time zone 'Asia/Kolkata')::date = d::date and o.${SOLD} group by d order by d`);
+     left join (select id, total, created_at from orders where ${SOLD} and created_at >= now() - interval '31 days') o on (o.created_at at time zone 'Asia/Kolkata')::date = d::date
+     group by d order by d`);
   const top = await sql<{ name: string; product_id: string; pieces: number; total: number }>(
     `select max(i.name) as name, i.product_id, sum(i.qty)::int as pieces, sum(i.qty * i.price)::float8 as total from order_items i join orders o on o.id = i.order_id
      where o.${SOLD} and o.created_at > now() - interval '30 days' group by i.product_id order by pieces desc, total desc limit 5`);
@@ -239,16 +246,16 @@ export async function dashboard() {
 }
 
 /* One row for each account, and one for each number that ordered before accounts were needed. */
-export type CustomerRow = { key: string; account: boolean; name: string; phone: string | null; email: string; google: boolean; joined: string | null; orders: number; spent: number; last: string | null };
+export type CustomerRow = { key: string; account: boolean; code: string | null; name: string; phone: string | null; email: string; google: boolean; joined: string | null; orders: number; spent: number; last: string | null };
 export async function listCustomers(search = "", key: string | null = null) {
   const like = `%${search.replace(/[%_\\]/g, "\\$&")}%`;
   return sql<CustomerRow>(
     `with sums as (select coalesce(customer_id, phone) as key, (array_agg(name order by created_at desc))[1] as name, max(phone) as phone, count(*)::int as orders,
        coalesce(sum(total) filter (where ${SOLD}), 0)::float8 as spent, max(created_at) as last from orders group by coalesce(customer_id, phone)),
-     people as (select coalesce(c.id, s.key) as key, c.id is not null as account, coalesce(nullif(c.name, ''), s.name, '') as name, case when c.id is null then s.phone else c.phone end as phone,
+     people as (select coalesce(c.id, s.key) as key, c.id is not null as account, c.code, coalesce(nullif(c.name, ''), s.name, '') as name, case when c.id is null then s.phone else c.phone end as phone,
        coalesce(c.email, '') as email, c.google_id is not null as google, c.created_at as joined, coalesce(s.orders, 0) as orders, coalesce(s.spent, 0)::float8 as spent, s.last
        from sums s full join customers c on c.id = s.key)
-     select * from people where ($2::text is null or key = $2) and (coalesce(phone, '') like $1 or name ilike $1 or email ilike $1) order by coalesce(last, joined) desc nulls last limit 300`, [like, key]);
+     select * from people where ($2::text is null or key = $2) and (coalesce(phone, '') like $1 or name ilike $1 or email ilike $1 or coalesce(code, '') ilike $1) order by coalesce(last, joined) desc nulls last limit 300`, [like, key]);
 }
 /** What the shop knows about one account besides its orders. */
 export async function customerExtras(id: string) {

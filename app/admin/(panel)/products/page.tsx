@@ -36,7 +36,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
                     <tr key={p.id} className="product-row">
                       <td><div className="item">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {p.photos[0] ? <img src={`/media/${p.photos[0]}`} alt="" /> : <i />}
+                        {p.photos[0] ? <img src={`/media/${p.photos[0]}`} alt="" loading="lazy" decoding="async" /> : <i />}
                         <Link className="link" href={`/admin/products/${p.id}`}>{p.name}</Link>{p.sample && <small className="tag">Sample</small>}
                       </div></td>
                       <td className="num">{inr(p.mrp)}</td>

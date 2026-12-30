@@ -4,7 +4,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import type { Show } from "@/components/three/show";
 
 /* eslint-disable @next/next/no-img-element */
-export type World = {
+type World = {
   id: string; name: string; color: string; model: string; still: string; line: string; see: string;
   goods: { slug: string; name: string; price: string; photo?: string }[];
 };
@@ -166,7 +166,7 @@ export function Showcase({ lang, brand, title, text, button, drag, label, worlds
           <div className="world" key={w.id}>
             <div className="world-bg" style={{ "--c": w.color } as CSSProperties}>
               <Word text={w.name} lang={lang} />
-              <img className="still" src={w.still} alt="" loading="lazy" />
+              <img className="still" src={w.still} alt="" loading="lazy" decoding="async" />
             </div>
             <div className="world-copy">
               <div className="world-say">
@@ -176,7 +176,7 @@ export function Showcase({ lang, brand, title, text, button, drag, label, worlds
               {w.goods.length > 0 && (
                 <ul className="minis">
                   {w.goods.map((g) => (
-                    <li key={g.slug}><Link href={`/product/${g.slug}`}>{g.photo && <img src={`/media/${g.photo}`} alt="" />}<span>{g.name}<b>{g.price}</b></span></Link></li>
+                    <li key={g.slug}><Link href={`/product/${g.slug}`}>{g.photo && <img src={`/media/${g.photo}`} alt="" loading="lazy" decoding="async" />}<span>{g.name}<b>{g.price}</b></span></Link></li>
                   ))}
                 </ul>
               )}

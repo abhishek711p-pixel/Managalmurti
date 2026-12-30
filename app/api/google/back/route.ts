@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
-import { joinBags } from "@/lib/bag";
+import { sponsorFromLink } from "@/lib/network";
 import { customerByGoogle, signIn, siteUrl } from "@/lib/customers";
 import { safePath } from "@/lib/format";
 import { googleFinish, googleReady } from "@/lib/google";
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
       if (r.who) {
         const c = await customerByGoogle(r.who);
         await signIn(c);
-        await joinBags(c.id);
+        await sponsorFromLink(c.id);
         revalidatePath("/", "layout");
         return NextResponse.redirect(`${site}${c.name ? safePath(next) : `/account/login?next=${encodeURIComponent(safePath(next))}`}`);
       }

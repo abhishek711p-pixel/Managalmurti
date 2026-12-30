@@ -11,10 +11,10 @@ import { SumRows, type Sums } from "./SumRows";
 
 type Props = {
   t: ShopText; sums: Sums; codAllowed: boolean; online: boolean; ok: boolean; saved: SavedAddress[];
-  only?: string; me: { name: string; phone: string; email: string }; bagList: React.ReactNode; coupon: React.ReactNode;
+  wallet?: React.ReactNode; only?: string; me: { name: string; phone: string; email: string }; bagList: React.ReactNode; coupon: React.ReactNode;
 };
 
-export function CheckoutForm({ t, sums, codAllowed, online, ok, saved, only, me, bagList, coupon }: Props) {
+export function CheckoutForm({ t, sums, codAllowed, online, ok, saved, wallet, only, me, bagList, coupon }: Props) {
   const { errors, busy, props } = useShopForm(submitOrder);
   const [address, setAddress] = useState(saved[0]?.id ?? 0);
   const ways: PayMethod[] = [...(online ? ["online" as const] : []), ...(codAllowed ? ["cod" as const] : [])];
@@ -22,7 +22,7 @@ export function CheckoutForm({ t, sums, codAllowed, online, ok, saved, only, me,
   /* nothing is chosen for the customer when there is a real choice */
   const pay = ways.length === 1 ? ways[0] : chosen && ways.includes(chosen) ? chosen : null;
   const fee = pay === "cod" ? sums.codFee : 0;
-  const total = sums.subtotal - sums.discount + sums.delivery + fee;
+  const total = sums.subtotal - sums.discount - sums.memberOff + sums.delivery - sums.walletUse + fee;
   const bad = Object.keys(errors).filter((k) => k !== "form").length > 0;
 
   return (
@@ -76,6 +76,7 @@ export function CheckoutForm({ t, sums, codAllowed, online, ok, saved, only, me,
       <aside className="summary">
         {bagList}
         {coupon}
+        {wallet}
         <SumRows t={t} s={{ ...sums, total }} fee={fee} />
         <FormError>{errors.form ?? (bad ? t.fixRed : undefined)}</FormError>
         <button className="btn btn-big btn-wide" form="checkout" disabled={busy || !ok || !ways.length}>{busy ? t.placing : `${pay === "online" ? t.placePay : t.place}, ${inr(total)}`}</button>

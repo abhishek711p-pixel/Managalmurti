@@ -101,4 +101,54 @@ create table saved (
 alter table otps enable row level security;
 alter table saved enable row level security;
 `,
+  `
+create index orders_created on orders (created_at);
+create index orders_coupon on orders (coupon) where coupon is not null;
+create index order_items_product on order_items (product_id);
+create index addresses_customer on addresses (customer_id, used_at);
+create index tries_at on tries (at);
+delete from bags where customer_id is null;
+`,
+  `
+create sequence member_no start 1001;
+alter table customers add column code text unique;
+update customers set code = 'MM' || nextval('member_no') where code is null;
+alter table customers alter column code set default ('MM' || nextval('member_no'));
+alter table customers alter column code set not null;
+alter table customers add column sponsor_id text references customers(id);
+alter table customers add column sponsor_at timestamptz;
+alter table customers add column payout jsonb not null default '{}';
+create index customers_sponsor on customers (sponsor_id);
+alter table bags add column use_wallet boolean not null default false;
+alter table orders add column member_off int not null default 0;
+alter table orders add column wallet_used int not null default 0;
+alter table orders add column commission_base int not null default 0;
+create table wallet_entries (
+  id bigserial primary key,
+  customer_id text not null references customers(id),
+  wallet text not null check (wallet in ('cash', 'spend')),
+  amount int not null,
+  kind text not null check (kind in ('commission', 'reversal', 'spend', 'refund', 'withdraw', 'withdraw_back', 'move', 'adjust')),
+  state text not null default 'done' check (state in ('pending', 'done', 'void')),
+  order_id int references orders(id),
+  from_customer text references customers(id),
+  level int,
+  note text not null default '',
+  at timestamptz not null default now());
+create index wallet_owner on wallet_entries (customer_id, wallet, state);
+create index wallet_order on wallet_entries (order_id) where order_id is not null;
+create table withdrawals (
+  id serial primary key,
+  customer_id text not null references customers(id),
+  amount int not null check (amount > 0),
+  payout jsonb not null,
+  status text not null default 'requested' check (status in ('requested', 'paid', 'rejected')),
+  ref text not null default '',
+  note text not null default '',
+  created_at timestamptz not null default now(),
+  done_at timestamptz);
+create index withdrawals_open on withdrawals (status, created_at);
+alter table wallet_entries enable row level security;
+alter table withdrawals enable row level security;
+`,
 ];

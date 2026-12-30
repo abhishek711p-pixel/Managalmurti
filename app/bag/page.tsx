@@ -18,7 +18,7 @@ export default async function Bag() {
   const { t } = await getText();
   const [b, s] = await Promise.all([myQuote(), getSettings()]);
   const why = b.couponProblem && { unknown: t.s.cUnknown, ended: t.s.cEnded, used: t.s.cUsed, minimum: fill(t.s.cMinimum, { amount: inr(b.couponMin) }) }[b.couponProblem];
-  const toFree = b.delivery && b.freeAbove ? b.freeAbove - (b.subtotal - b.discount) : 0;
+  const toFree = b.delivery && b.freeAbove ? b.freeAbove - b.base : 0;
   return (
     <Site>
       <div className="wrap page-head page-gold"><h1>{b.lines.length ? t.s.bagTitle : t.s.bagEmpty}</h1></div>

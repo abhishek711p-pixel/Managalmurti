@@ -29,7 +29,7 @@ export async function ProductCard({ p }: { p: Product }) {
       <ViewTransition name={`photo-${p.id}`} share="morph" default="none">
         <div className="pic" style={{ background: color }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {p.photos[0] ? <img src={`/media/${p.photos[0]}`} alt="" loading="lazy" draggable={false} /> : <span>{name}</span>}
+          {p.photos[0] ? <img src={`/media/${p.photos[0]}`} alt="" loading="lazy" decoding="async" draggable={false} /> : <span>{name}</span>}
         </div>
       </ViewTransition>
       <h3>{name}</h3>

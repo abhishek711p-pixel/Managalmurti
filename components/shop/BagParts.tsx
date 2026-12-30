@@ -1,6 +1,7 @@
 "use client";
 import { useTransition } from "react";
-import { changeQty, dropCoupon, useCoupon as applyCoupon } from "@/app/shop-actions";
+import { changeQty, dropCoupon, payWithWallet, useCoupon as applyCoupon } from "@/app/shop-actions";
+import { fill, inr } from "@/lib/format";
 import { Field, useShopForm } from "./form";
 
 export function LineQty({ id, size, qty, max, t }: { id: string; size: string; qty: number; max: number; t: { less: string; more: string; remove: string; quantity: string } }) {
@@ -27,5 +28,16 @@ export function CouponBox({ code, problem, t }: { code: string | null; problem?:
       <Field label={t.couponLabel} name="code" maxLength={30} autoComplete="off" autoCapitalize="characters" error={errors.code} />
       <button className="btn btn-line" disabled={busy}>{t.couponApply}</button>
     </form>
+  );
+}
+
+/* The spending wallet pays first, the rest by the chosen way. */
+export function WalletBox({ on, balance, t }: { on: boolean; balance: number; t: { walletUse: string; walletOff: string; walletHave: string } }) {
+  const [busy, start] = useTransition();
+  return (
+    <label className="wallet-box" aria-busy={busy}>
+      <input type="checkbox" checked={on} disabled={busy} onChange={(e) => { const v = e.target.checked; start(() => payWithWallet(v)); }} />
+      <span><b>{on ? t.walletOff : t.walletUse}</b><small>{fill(t.walletHave, { amount: inr(balance) })}</small></span>
+    </label>
   );
 }

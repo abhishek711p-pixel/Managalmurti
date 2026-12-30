@@ -14,7 +14,7 @@ export async function BagRows({ lines, edit = false }: { lines: BagLine[]; edit?
         const name = pick(l.name, l.nameHi);
         return (
           <li key={`${l.productId} ${l.size}`} className={l.stock ? undefined : "is-out"}>
-            <Link href={`/product/${l.slug}`} tabIndex={-1} aria-hidden>{l.photo ? <img src={`/media/${l.photo}`} alt="" /> : <i />}</Link>
+            <Link href={`/product/${l.slug}`} tabIndex={-1} aria-hidden>{l.photo ? <img src={`/media/${l.photo}`} alt="" loading="lazy" decoding="async" /> : <i />}</Link>
             <div>
               <h3><Link href={`/product/${l.slug}`}>{name}</Link></h3>
               <p className="soft">{[l.size && fill(t.s.size, { size: l.size }), !edit && fill(t.s.qty, { n: l.qty })].filter(Boolean).join(", ")}</p>

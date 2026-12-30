@@ -101,3 +101,12 @@
 .enq-del form { display: grid; gap: 10px; justify-items: end; max-width: 260px; text-align: right; margin-top: 6px; }
 .btn-red { background: var(--brick); border-color: var(--brick); } .btn-red:hover { background: #8a2f1d; border-color: #8a2f1d; }
 @media (max-width: 720px) { .adm .enq { grid-template-columns: 1fr; } .enq-acts { justify-items: start; } .enq-del form { justify-items: start; text-align: left; } }
+
+/* network */
+.adm .tiles { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.adm .tiles li { border: 1px solid var(--line); border-radius: 3px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; background: #fff; }
+.adm .tiles span { font-weight: 600; } .adm .tiles b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; } .adm .tiles small { color: var(--soft, #5b6b78); }
+.adm .acts details { position: relative; } .adm .acts details .form { position: absolute; right: 0; z-index: 3; width: 300px; background: #fff; border: 1px solid var(--line); padding: 14px; box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
+.adm .money-line { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 8px 0 14px; }
+.adm .money-line b { font-variant-numeric: tabular-nums; }
+.adm .inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; } .adm .inline-form .field { margin: 0; }

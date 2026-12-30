@@ -1,12 +1,10 @@
 import "server-only";
-import { cookies } from "next/headers";
 import { currentCustomer } from "./customers";
-import { sql, tx, type Sql } from "./db";
+import { sql, type Sql } from "./db";
 import { paiseOr } from "./format";
+import { balances, rules } from "./network";
 import { getSettings, iso } from "./store";
 import { MAX_QTY, type Coupon, type PayMethod, type Settings } from "./types";
-
-const COOKIE = "mm_bag";
 
 export type BagLine = {
   productId: string; slug: string; name: string; nameHi: string; category: string; size: string; qty: number; stock: number;
@@ -16,6 +14,8 @@ export type CouponProblem = "unknown" | "ended" | "used" | "minimum";
 export type Quote = {
   lines: BagLine[]; count: number; ok: boolean; mrpTotal: number; subtotal: number; discount: number; coupon: string | null;
   couponProblem: CouponProblem | null; couponMin: number; delivery: number; freeAbove: number; codFee: number; codAllowed: boolean; total: number;
+  /** member price cut, wallet money used for this order, and the amount commission is paid on */
+  memberOff: number; memberPct: number; useWallet: boolean; wallet: number; walletUse: number; base: number;
 };
 
 /** The bag belongs to the customer, so it is the same on every phone and computer. Nobody signed in, no bag. */
@@ -25,23 +25,6 @@ export async function bagId(create = false): Promise<string | null> {
   const [b] = await sql<{ id: string }>("select id from bags where customer_id = $1", [customer.id]);
   if (b || !create) return b?.id ?? null;
   return (await sql<{ id: string }>("insert into bags (id, customer_id) values ($1, $2) on conflict (customer_id) do update set updated_at = now() returning id", [crypto.randomUUID(), customer.id]))[0].id;
-}
-
-/** For browsers that still hold a bag from before login was needed: it moves into the customer's own bag. */
-export async function joinBags(customerId: string) {
-  const jar = await cookies();
-  const mine = jar.get(COOKIE)?.value;
-  if (!mine) return;
-  await tx(async (q) => {
-    const [from] = await q<{ id: string; coupon: string | null }>("select id, coupon from bags where id = $1 and customer_id is null for update", [mine]);
-    if (!from) return;
-    const [to] = await q<{ id: string }>("insert into bags (id, customer_id) values ($1, $2) on conflict (customer_id) do update set updated_at = now() returning id", [crypto.randomUUID(), customerId]);
-    await q(`insert into bag_items (bag_id, product_id, size, qty) select $2, product_id, size, qty from bag_items where bag_id = $1
-             on conflict (bag_id, product_id, size) do update set qty = greatest(bag_items.qty, excluded.qty)`, [from.id, to.id]);
-    if (from.coupon) await q("update bags set coupon = $2 where id = $1", [to.id, from.coupon]);
-    await q("delete from bags where id = $1", [from.id]);
-  });
-  jar.delete(COOKIE);
 }
 
 export async function bagCount() {
@@ -67,6 +50,10 @@ export async function putInBag(productId: string, size: string, qty: number, exa
 export async function takeFromBag(productId: string, size: string) {
   const id = await bagId();
   if (id) await sql("delete from bag_items where bag_id = $1 and product_id = $2 and size = $3", [id, productId, size]);
+}
+export async function setUseWallet(on: boolean) {
+  const id = await bagId(true);
+  if (id) await sql("update bags set use_wallet = $2 where id = $1", [id, on]);
 }
 export async function setBagCoupon(code: string | null) {
   const id = await bagId(true);
@@ -108,16 +95,26 @@ export async function quote(q: Sql, id: string | null, pay: PayMethod | null, s:
   const code = id ? (await q<{ coupon: string | null }>("select coupon from bags where id = $1", [id]))[0]?.coupon ?? null : null;
   const cut = code && subtotal ? await couponOff(q, code, subtotal, phone) : null;
   const discount = cut && "off" in cut ? cut.off : 0;
-  const after = subtotal - discount;
+  /* a member who joined with someone's code gets the member price; their own spending wallet can pay */
+  const r = rules(s);
+  const [who] = id ? await q<{ customer_id: string | null; use_wallet: boolean; sponsor_id: string | null }>(
+    "select b.customer_id, b.use_wallet, c.sponsor_id from bags b left join customers c on c.id = b.customer_id where b.id = $1", [id]) : [];
+  const memberPct = r.on && who?.sponsor_id ? r.memberOff : 0;
+  const memberOff = Math.floor(((subtotal - discount) * memberPct) / 100);
+  const after = subtotal - discount - memberOff;
   const freeAbove = paiseOr(s.freeAbove, 0);
   const delivery = !subtotal || (freeAbove > 0 && after >= freeAbove) ? 0 : paiseOr(s.deliveryCharge, 0);
   const limit = paiseOr(s.codLimit, 0);
   const codAllowed = s.codOn === "yes" && (!limit || after + delivery <= limit);
   const codFee = subtotal && codAllowed ? paiseOr(s.codFee, 0) : 0;
+  const wallet = who?.customer_id ? Math.max(0, (await balances(who.customer_id, q)).spend) : 0;
+  const useWallet = Boolean(who?.use_wallet) && wallet > 0;
+  const walletUse = useWallet ? Math.min(wallet, after + delivery) : 0;
   return {
+    memberOff, memberPct, useWallet, wallet, walletUse, base: after,
     lines, count: lines.reduce((n, l) => n + l.qty, 0), ok: lines.length > 0 && lines.every((l) => l.ok), mrpTotal, subtotal, discount, coupon: code,
     couponProblem: cut && "problem" in cut ? cut.problem : null, couponMin: cut && "min" in cut ? cut.min ?? 0 : 0,
-    delivery, freeAbove, codFee, codAllowed, total: after + delivery + (pay === "cod" ? codFee : 0),
+    delivery, freeAbove, codFee, codAllowed, total: after + delivery - walletUse + (pay === "cod" ? codFee : 0),
   };
 }
 export const myQuote = async (pay: PayMethod | null = null) => quote(sql, await bagId(), pay, await getSettings());

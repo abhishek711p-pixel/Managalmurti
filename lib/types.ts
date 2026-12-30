@@ -3,7 +3,7 @@
   Never change an id: products in the database point to it. Names and colours can change freely.
   `short` is for the very large type. A category with a `model` gets its own 3D scene on the homepage.
 */
-export const CATEGORY_IDS = ["fashion", "grocery", "electronics", "beauty", "kitchen", "gifts", "sports", "baby", "home-care"] as const;
+const CATEGORY_IDS = ["fashion", "grocery", "electronics", "beauty", "kitchen", "gifts", "sports", "baby", "home-care"] as const;
 export type CategoryId = (typeof CATEGORY_IDS)[number];
 export type Category = { id: CategoryId; en: string; hi: string; short: string; shortHi: string; color: string; lineEn: string; lineHi: string; model?: string; still?: string };
 
@@ -31,7 +31,7 @@ export const CATEGORIES: readonly Category[] = [
 /** Files in public/models. */
 export const MODELS = ["kurta", "bucket", "elephant", "headphones"];
 export const isCategory = (v: unknown): v is CategoryId => CATEGORY_IDS.includes(v as CategoryId);
-export type FoodMark = "" | "veg" | "nonveg";
+type FoodMark = "" | "veg" | "nonveg";
 
 /** All money is in paise. */
 export type Product = {
@@ -97,6 +97,7 @@ export type Order = {
   id: number; no: string; token: string; customerId: string | null; status: OrderStatus; payMethod: PayMethod; payStatus: PayStatus;
   name: string; phone: string; email: string; address: Address; lang: string;
   subtotal: number; discount: number; coupon: string | null; delivery: number; codFee: number; total: number;
+  memberOff: number; walletUsed: number; commissionBase: number;
   customerNote: string; shopNote: string; reason: string; courier: string; trackingNo: string; trackingUrl: string;
   invoiceNo: string | null; invoiceAt: string | null; rzOrder: string | null; rzPayment: string | null; refundRef: string;
   createdAt: string; deliveredAt: string | null; items: OrderItem[]; events: OrderEvent[];
@@ -149,6 +150,13 @@ export const EMPTY_SETTINGS = {
   deliveryDays: "",
   pins: "",
   returnDays: "",
+  /* network: whole-number percentages and rupee amounts, typed as text */
+  networkOn: "yes",
+  sponsorPct: "30",
+  passPct: "5",
+  memberOff: "5",
+  spendShare: "0",
+  minWithdraw: "500",
   policyPrivacy: "",
   policyTerms: "",
   policyReturns: "",

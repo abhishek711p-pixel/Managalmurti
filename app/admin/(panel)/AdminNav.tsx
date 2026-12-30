@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function AdminNav({ orders, enquiries }: { orders: number; enquiries: number }) {
+export function AdminNav({ orders, enquiries, payouts = 0 }: { orders: number; enquiries: number; payouts?: number }) {
   const path = usePathname();
-  const items: [string, string, number?][] = [["/admin", "Today"], ["/admin/orders", "Orders", orders], ["/admin/products", "Products"], ["/admin/stock", "Stock"], ["/admin/customers", "Customers"], ["/admin/coupons", "Coupons"], ["/admin/enquiries", "Enquiries", enquiries], ["/admin/settings", "Settings"]];
+  const items: [string, string, number?][] = [["/admin", "Today"], ["/admin/orders", "Orders", orders], ["/admin/products", "Products"], ["/admin/stock", "Stock"], ["/admin/customers", "Customers"], ["/admin/network", "Network", payouts], ["/admin/coupons", "Coupons"], ["/admin/enquiries", "Enquiries", enquiries], ["/admin/settings", "Settings"]];
   return (
     <nav aria-label="Admin">
       {items.map(([href, name, n]) => (

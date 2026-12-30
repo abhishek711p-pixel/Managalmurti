@@ -14,10 +14,11 @@ export function payLine(o: Pick<Order, "payStatus" | "payMethod" | "total">, t: 
 */
 export function taxLines(o: Order, gstin: string, scheme = "regular") {
   if (!gstin || scheme === "composition" || !o.items.length || o.items.some((i) => i.gstRate === null)) return null;
-  let left = o.discount;
+  const off = o.discount + o.memberOff;
+  let left = off;
   const parts = o.items.map((i, n) => {
     const gross = i.price * i.qty;
-    const cut = n === o.items.length - 1 ? left : Math.round((o.discount * gross) / o.subtotal);
+    const cut = n === o.items.length - 1 ? left : Math.round((off * gross) / o.subtotal);
     left -= cut;
     return { name: i.name, size: i.size, hsn: i.hsn, qty: i.qty, price: i.price, cut, amount: gross - cut, rate: i.gstRate! };
   });

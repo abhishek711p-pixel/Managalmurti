@@ -78,7 +78,7 @@ export function ProductForm({ product: p }: { product?: Product }) {
             {p.photos.map((f, i) => (
               <figure key={f}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/media/${f}`} alt={`Photo ${i + 1}`} />
+                <img src={`/media/${f}`} alt={`Photo ${i + 1}`} loading="lazy" decoding="async" />
                 <label><input type="radio" name="cover" value={f} defaultChecked={i === 0} /> Main photo</label>
                 <label><input type="checkbox" name="dropPhoto" value={f} /> Remove</label>
               </figure>

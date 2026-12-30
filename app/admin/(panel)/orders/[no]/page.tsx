@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { PAY, STATUS, STEP } from "@/lib/admin-words";
 import { day, inr } from "@/lib/format";
+import { orderCommission } from "@/lib/network";
 import { getOrder } from "@/lib/orders";
 import type { OrderStatus } from "@/lib/types";
 import { saveShopNote, stepOrder } from "../../../actions";
@@ -19,6 +20,7 @@ export default async function OrderAdmin({ params, searchParams }: { params: Pro
   await requireAdmin();
   const o = await getOrder((await params).no);
   if (!o) notFound();
+  const commission = await orderCommission(o.id);
   const h = await headers(), site = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
   const step = STEP[o.status], say = SAY[o.status];
   const message = say && (o.lang === "hi" ? `नमस्ते ${o.name}, ${say[1]} (${o.no})। यहाँ देखें: ` : `Hello ${o.name}, ${say[0]} (${o.no}). See it here: `) + `${site}/order/${o.no}?k=${o.token}`;
@@ -61,15 +63,22 @@ export default async function OrderAdmin({ params, searchParams }: { params: Pro
           <table><tbody>{o.items.map((i, n) => (
             <tr key={n}><td><div className="item">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {i.photo ? <img src={`/media/${i.photo}`} alt="" /> : <i />}<span>{i.name}{i.size && <small>Size {i.size}</small>}</span></div></td><td className="num">{i.qty} × {inr(i.price)}</td><td className="num">{inr(i.qty * i.price)}</td></tr>
+              {i.photo ? <img src={`/media/${i.photo}`} alt="" loading="lazy" decoding="async" /> : <i />}<span>{i.name}{i.size && <small>Size {i.size}</small>}</span></div></td><td className="num">{i.qty} × {inr(i.price)}</td><td className="num">{inr(i.qty * i.price)}</td></tr>
           ))}</tbody></table>
           <dl className="sums">
             <div><dt>Items</dt><dd>{inr(o.subtotal)}</dd></div>
             {o.discount > 0 && <div><dt>Coupon {o.coupon}</dt><dd>−{inr(o.discount)}</dd></div>}
+            {o.memberOff > 0 && <div><dt>Member price</dt><dd>−{inr(o.memberOff)}</dd></div>}
             <div><dt>Delivery</dt><dd>{o.delivery ? inr(o.delivery) : "Free"}</dd></div>
             {o.codFee > 0 && <div><dt>Cash on delivery charge</dt><dd>{inr(o.codFee)}</dd></div>}
-            <div className="sum-total"><dt>Total</dt><dd>{inr(o.total)}</dd></div>
+            {o.walletUsed > 0 && <div><dt>Paid from shopping wallet</dt><dd>−{inr(o.walletUsed)}</dd></div>}
+            <div className="sum-total"><dt>{o.walletUsed > 0 ? "To collect" : "Total"}</dt><dd>{inr(o.total)}</dd></div>
           </dl>
+          {commission.length > 0 && <>
+            <h2>Commission</h2>
+            <p className="hint">On {inr(o.commissionBase)}. {o.status === "delivered" ? "Paid into wallets." : ["cancelled", "returned"].includes(o.status) ? "Cancelled with the order." : "Pending until the order is delivered."}</p>
+            <table><tbody>{commission.map((c, n) => <tr key={n}><td><Link className="link" href={`/admin/customers/${c.customer_id}`}>{c.name || "No name"}</Link><small>{c.code}, level {c.level}</small></td><td>{c.wallet === "cash" ? "Withdrawable" : "Shopping"}{c.kind === "reversal" ? ", taken back" : c.state === "void" ? ", cancelled" : c.state === "pending" ? ", pending" : ""}</td><td className="num">{c.amount < 0 ? "−" : ""}{inr(Math.abs(c.amount))}</td></tr>)}</tbody></table>
+          </>}
           {canCancel && <details className="fold"><summary className="red">Cancel this order</summary><form action={stepOrder.bind(null, o.no, "cancelled")} className="form"><label className="field"><span>Reason</span><input name="note" maxLength={300} required /></label><p className="hint">The items go back into stock.{o.payStatus === "paid" && " The customer has paid, so a refund will be due."}</p><div><button className="btn">Yes, cancel the order</button></div></form></details>}
         </div>
 

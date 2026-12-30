@@ -1,7 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { bagId, delivers, joinBags, myQuote, putInBag, setBagCoupon, takeFromBag } from "@/lib/bag";
+import { bagId, delivers, myQuote, putInBag, setBagCoupon, setUseWallet, takeFromBag } from "@/lib/bag";
+import { sponsorFromLink } from "@/lib/network";
 import { addPhone, currentCustomer, customerByPhone, forgetAddress, listAddresses, rememberAddress, setSaved, signIn, signOut, updateCustomer, visitor } from "@/lib/customers";
 import { fill, indianMobile, inr, safePath } from "@/lib/format";
 import { getText } from "@/lib/i18n";
@@ -48,6 +49,7 @@ export async function useCoupon(_: FormState, d: FormData): Promise<FormState> {
   return { saved: Date.now() };
 }
 export async function dropCoupon() { await setBagCoupon(null); refresh(); }
+export async function payWithWallet(on: boolean) { if (await currentCustomer()) { await setUseWallet(Boolean(on)); refresh(); } }
 
 export async function checkPin(pin: string): Promise<{ ok: boolean; message: string }> {
   const { t } = await getText();
@@ -195,7 +197,7 @@ export async function loginWithCode(_: FormState, d: FormData): Promise<FormStat
   if ("errors" in p) return p;
   const c = await customerByPhone(p.phone);
   await signIn(c);
-  await joinBags(c.id);
+  await sponsorFromLink(c.id);
   refresh();
   const next = safePath(text(d, "next", 300));
   redirect(c.name ? next : `/account/login?next=${encodeURIComponent(next)}`);

@@ -6,6 +6,7 @@ import { endSession, passwordMatches, requireAdmin, startSession } from "@/lib/a
 import { MAX_PHOTOS, storePhotos } from "@/lib/photos";
 import { sql } from "@/lib/db";
 import { indianMobile, paise as rupees } from "@/lib/format";
+import { adjustWallet, closeWithdrawal, setSponsor } from "@/lib/network";
 import { moveOrder, refundOrder, setShopNote } from "@/lib/orders";
 import { acknowledge, allow, getProduct, removePhotos, removeProduct, removeSamples, saveProduct, saveSettings, removeEnquiry, setEnquiryDone, setProductLive, setStock } from "@/lib/store";
 import { EMPTY_SETTINGS, isCategory, type OrderStatus, type Settings } from "@/lib/types";
@@ -191,7 +192,8 @@ export async function deleteCoupon(code: string) {
   refresh();
 }
 
-const MONEY = ["deliveryCharge", "freeAbove", "codFee", "codLimit"] as const;
+const MONEY = ["deliveryCharge", "freeAbove", "codFee", "codLimit", "minWithdraw"] as const;
+const PERCENTS = { sponsorPct: 90, passPct: 50, memberOff: 90, spendShare: 100 } as const;
 export type SettingsState = { saved?: number; errors?: Record<string, string> };
 export async function submitSettings(_: SettingsState, data: FormData): Promise<SettingsState> {
   await requireAdmin();
@@ -205,10 +207,42 @@ export async function submitSettings(_: SettingsState, data: FormData): Promise<
   if (next.gst && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test((next.gst = next.gst.toUpperCase().replace(/\s/g, "")))) errors.gst = "A GSTIN has 15 letters and numbers. Check it again.";
   if (next.gstScheme !== "composition") next.gstScheme = "regular";
   if (next.gstScheme === "composition" && !next.state) errors.state = "Composition dealers can sell only inside their own state. Choose it.";
+  for (const [k, max] of Object.entries(PERCENTS) as [keyof typeof PERCENTS, number][]) {
+    const n = Number(next[k]);
+    if (next[k] === "" || !Number.isFinite(n) || n < 0 || n > max) errors[k] = `Enter a percentage from 0 to ${max}.`;
+  }
   if (next.fssai && !/^\d{14}$/.test((next.fssai = next.fssai.replace(/\s/g, "")))) errors.fssai = "An FSSAI number has 14 digits.";
   if (next.whatsapp && !indianMobile(next.whatsapp)) errors.whatsapp = "Enter a 10 digit mobile number.";
   if (Object.keys(errors).length) return { errors };
   await saveSettings(next);
   refresh();
   return { saved: Date.now() };
+}
+
+/* ---------- network ---------- */
+
+export async function payWithdrawal(id: number, data: FormData) {
+  await requireAdmin();
+  const ref = text(data, "ref", 120);
+  if (!ref) return;
+  await closeWithdrawal(id, true, ref);
+  refresh();
+}
+export async function rejectWithdrawal(id: number, data: FormData) {
+  await requireAdmin();
+  await closeWithdrawal(id, false, text(data, "note", 200));
+  refresh();
+}
+export async function changeSponsor(customerId: string, data: FormData) {
+  await requireAdmin();
+  const problem = await setSponsor(customerId, text(data, "code", 30), true);
+  refresh();
+  if (problem) redirect(`/admin/customers/${customerId}?sponsor=${problem}#network`);
+}
+export async function adjustMember(customerId: string, data: FormData) {
+  await requireAdmin();
+  const amount = rupees(text(data, "amount", 12)), note = text(data, "note", 200), wallet = data.get("wallet") === "spend" ? "spend" : "cash";
+  if (Number.isNaN(amount) || amount <= 0 || !note) redirect(`/admin/customers/${customerId}?adjust=bad#network`);
+  await adjustWallet(customerId, wallet, data.get("way") === "minus" ? -amount : amount, note);
+  refresh();
 }

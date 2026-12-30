@@ -44,7 +44,7 @@ export default async function Home() {
             return (
               <li key={c.id}><Link href={`/shop?category=${c.id}`} style={{ "--c": c.color } as React.CSSProperties}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {photo && <img src={`/media/${photo}`} alt="" loading="lazy" />}
+                {photo && <img src={`/media/${photo}`} alt="" loading="lazy" decoding="async" />}
                 <span><b>{full(c)}</b>{here.length === 0 ? t.s.soon : here.length === 1 ? t.s.oneItem : fill(t.s.nItems, { n: here.length })}</span>
               </Link></li>
             );
@@ -81,7 +81,7 @@ export default async function Home() {
         </div>
         <div className="hand" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {hand.map((p) => <img key={p.id} src={`/media/${p.photos[0]}`} alt="" loading="lazy" />)}
+          {hand.map((p) => <img key={p.id} src={`/media/${p.photos[0]}`} alt="" loading="lazy" decoding="async" />)}
         </div>
       </Lift>
     </Site>

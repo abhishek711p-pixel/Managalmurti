@@ -54,7 +54,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             {o.items.map((i, n) => (
               <li key={n}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {i.photo ? <img src={`/media/${i.photo}`} alt="" /> : <i />}
+                {i.photo ? <img src={`/media/${i.photo}`} alt="" loading="lazy" decoding="async" /> : <i />}
                 <div><h3>{pick(i.name, i.nameHi)}</h3><p className="soft">{[i.size && fill(t.s.size, { size: i.size }), fill(t.s.qty, { n: i.qty })].filter(Boolean).join(", ")}</p></div>
                 <p className="line-price"><b>{inr(i.price * i.qty)}</b></p>
               </li>
@@ -66,7 +66,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </ol>
         </div>
         <aside className="summary">
-          <SumRows t={t.s} s={{ count: pieces, mrpTotal, subtotal: o.subtotal, discount: o.discount, coupon: o.coupon, delivery: o.delivery, codFee: o.codFee, total: o.total }} fee={o.codFee} />
+          <SumRows t={t.s} s={{ count: pieces, mrpTotal, subtotal: o.subtotal, discount: o.discount, coupon: o.coupon, delivery: o.delivery, codFee: o.codFee, total: o.total, memberOff: o.memberOff, walletUse: o.walletUsed }} fee={o.codFee} />
           <p><b>{t.s.paymentLine}</b><br />{payLine(o, t.s)}</p>
           <p><b>{t.s.deliverTo}</b><br />{o.name}<br />{[o.address.line, o.address.area, o.address.city].filter(Boolean).join(", ")}<br />{o.address.state} {o.address.pin}<br />{o.phone}</p>
           {o.invoiceNo && <Link className="btn btn-line" href={`/order/${o.no}/invoice?k=${o.token}`} target="_blank">{t.s.invoice}</Link>}

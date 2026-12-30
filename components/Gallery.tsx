@@ -64,7 +64,7 @@ export function Gallery({ id, photos, name, model, labels }: { id: string; photo
       {(photos.length > 1 || can3d) && (
         <div className="thumbs">
           {photos.map((p, i) => (
-            <button key={p} type="button" aria-pressed={i === at} aria-label={`${labels.photo} ${i + 1}`} onClick={() => setAt(i)}><img src={`/media/${p}`} alt="" /></button>
+            <button key={p} type="button" aria-pressed={i === at} aria-label={`${labels.photo} ${i + 1}`} onClick={() => setAt(i)}><img src={`/media/${p}`} alt="" loading="lazy" decoding="async" /></button>
           ))}
           {can3d && (
             <button type="button" className="thumb-3d" aria-pressed={at === "3d"} onClick={() => setAt("3d")}>

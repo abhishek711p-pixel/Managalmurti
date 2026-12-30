@@ -164,10 +164,10 @@ async function settingsFrom(q: Sql): Promise<Settings> {
   const saved = Object.fromEntries((await q<{ key: string; value: string }>("select key, value from settings")).map((r) => [r.key, r.value]));
   return { ...EMPTY_SETTINGS, ...saved };
 }
-export function saveSettings(next: Partial<Settings>) {
-  return tx(async (q) => {
-    for (const [k, v] of Object.entries(next)) await q("insert into settings (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value", [k, v]);
-  });
+export async function saveSettings(next: Partial<Settings>) {
+  const rows = Object.entries(next);
+  await sql("insert into settings (key, value) select * from unnest($1::text[], $2::text[]) on conflict (key) do update set value = excluded.value",
+    [rows.map(([k]) => k), rows.map(([, v]) => String(v))]);
 }
 
 /** True while `key` was used fewer than `max` times in the last `minutes`. Counts this use. */

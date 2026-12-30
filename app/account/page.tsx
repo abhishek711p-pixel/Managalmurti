@@ -11,6 +11,7 @@ import { currentCustomer, listAddresses, savedIds } from "@/lib/customers";
 import { fill, inr, shortDay } from "@/lib/format";
 import { getText } from "@/lib/i18n";
 import type { ShopText } from "@/lib/i18n-shop";
+import { balances, member, teamLevels } from "@/lib/network";
 import { customerOrders } from "@/lib/orders";
 import { RESEND_SECONDS } from "@/lib/otp";
 import { listProducts } from "@/lib/store";
@@ -21,11 +22,12 @@ export default async function Account() {
   const me = await currentCustomer();
   if (!me) redirect("/account/login");
   const { t } = await getText();
-  const [orders, addresses, ids, all, inBag] = await Promise.all([customerOrders(me.id), listAddresses(me.id), savedIds(), listProducts({ onlyLive: true }), bagCount()]);
+  const [orders, addresses, ids, all, inBag, m, levels, money] = await Promise.all([customerOrders(me.id), listAddresses(me.id), savedIds(), listProducts({ onlyLive: true }), bagCount(), member(me.id), teamLevels(me.id), balances(me.id)]);
+  const team = levels.reduce((n, l) => n + l.n, 0);
   const saved = [...ids].flatMap((id) => all.find((p) => p.id === id) ?? []);
   const name = me.name || t.s.account;
   const how = [me.phone && `+91 ${me.phone}`, me.google && "Google"].filter(Boolean).join(", ");
-  const stats: [string, number, string][] = [[t.s.tOrders, orders.length, "#orders"], [t.s.tSaved, saved.length, "#saved"], [t.s.tBag, inBag, "/bag"], [t.s.tAddr, addresses.length, "#addresses"]];
+  const stats: [string, number, string][] = [[t.s.tOrders, orders.length, "#orders"], [t.s.tSaved, saved.length, "#saved"], [t.s.tBag, inBag, "/bag"], [t.s.tAddr, addresses.length, "#addresses"], [t.s.tNetwork, team, "/network"]];
 
   const orderList = orders.length === 0 ? (
     <div className="acc-empty"><svg viewBox="0 0 24 24" aria-hidden><path d="M5 8h14l1 13H4zM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8" /></svg><p>{t.s.noOrders}</p><Link className="btn" href="/shop">{t.s.goShop}</Link></div>
@@ -36,7 +38,7 @@ export default async function Account() {
         return (
           <li key={o.no} style={{ "--i": i } as React.CSSProperties}><Link href={`/order/${o.no}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <span className="pile">{o.items.slice(0, 3).map((it, x) => (it.photo ? <img key={x} src={`/media/${it.photo}`} alt="" /> : null))}</span>
+            <span className="pile">{o.items.slice(0, 3).map((it, x) => (it.photo ? <img key={x} src={`/media/${it.photo}`} alt="" loading="lazy" decoding="async" /> : null))}</span>
             <span className="acc-order-text"><span className={`chip st-${o.status}`}>{t.s[`st_${o.status}` as keyof ShopText]}</span><b>{o.no}</b><span className="soft">{shortDay(o.createdAt)}, {n === 1 ? fill(t.s.orderLineOne, { amount: inr(o.total) }) : fill(t.s.orderLine, { n, amount: inr(o.total) })}</span></span>
             <span className="acc-go">{t.s.viewOrder}</span>
           </Link></li>
@@ -68,6 +70,7 @@ export default async function Account() {
           <div className="acc-who">
             <h1>{me.name ? fill(t.s.hello, { name: me.name.split(" ")[0] }) : t.s.account}</h1>
             <p>{[how && fill(t.s.loggedInAs, { how }), fill(t.s.memberSince, { date: shortDay(new Date(me.joined).toISOString()) })].filter(Boolean).join(". ")}</p>
+            {m && <p className="acc-code"><Link href="/network">{fill(t.s.nCodeLabel, { code: m.code })}</Link>{money.cash + money.spend > 0 && <span>{t.s.nCash} {inr(money.cash)}, {t.s.nSpend} {inr(money.spend)}</span>}</p>}
           </div>
           <ul className="acc-stats">{stats.map(([label, n, href], i) => <li key={label} style={{ "--i": i } as React.CSSProperties}><a href={href}><b>{n}</b><span>{label}</span></a></li>)}</ul>
         </div>

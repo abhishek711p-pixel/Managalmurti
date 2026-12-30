@@ -14,14 +14,14 @@ export type Row = Record<string, any>;
 export type Sql = <T = Row>(text: string, params?: unknown[]) => Promise<T[]>;
 type Db = { sql: Sql; tx: <T>(job: (sql: Sql) => Promise<T>) => Promise<T> };
 
-export const DATA = path.join(/* turbopackIgnore: true */ process.cwd(), "data");
+const DATA = path.join(/* turbopackIgnore: true */ process.cwd(), "data");
 
 async function connect(): Promise<Db> {
   const url = process.env.DATABASE_URL;
   if (url) {
     const { Pool } = await import("pg");
     const ca = process.env.DATABASE_CA?.replace(/\\n/g, "\n");
-    const pool = new Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 20_000, ...(ca ? { ssl: { ca } } : {}) });
+    const pool = new Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 20_000, idleTimeoutMillis: 10_000, statement_timeout: 15_000, ...(ca ? { ssl: { ca } } : {}) });
     pool.on("error", (e) => console.error("Database connection dropped", e));
     return {
       sql: async (text, params) => (await pool.query(text, params as unknown[])).rows,

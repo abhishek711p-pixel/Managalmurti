@@ -3,18 +3,20 @@ import { redirect } from "next/navigation";
 import { AskName, Login } from "@/components/shop/AccountForms";
 import { Site } from "@/components/Site";
 import { currentCustomer } from "@/lib/customers";
-import { safePath } from "@/lib/format";
+import { fill, safePath } from "@/lib/format";
 import { googleReady } from "@/lib/google";
 import { getText } from "@/lib/i18n";
+import { sponsorByCode } from "@/lib/network";
 import { phoneLoginReady, RESEND_SECONDS } from "@/lib/otp";
 
 export const metadata: Metadata = { title: "Log in", robots: { index: false } };
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; problem?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; problem?: string; join?: string }> }) {
   const q = await searchParams, next = safePath(typeof q.next === "string" ? q.next : "");
   const me = await currentCustomer();
   if (me?.name) redirect(next);
   const { t } = await getText();
-  const why = /[?&]do=(bag|buy)\b/.test(next) ? t.s.whyBag : /[?&]save=/.test(next) || next === "/saved" ? t.s.whySaved : next === "/checkout" ? t.s.whyCheckout : next === "/bag" ? t.s.whyBagPage : "";
+  const sponsor = typeof q.join === "string" ? await sponsorByCode(q.join) : null;
+  const why = sponsor ? fill(t.s.joinBanner, { name: sponsor.name || sponsor.code, code: sponsor.code }) : /[?&]do=(bag|buy)\b/.test(next) ? t.s.whyBag : /[?&]save=/.test(next) || next === "/saved" ? t.s.whySaved : next === "/checkout" ? t.s.whyCheckout : next === "/bag" ? t.s.whyBagPage : "";
   return (
     <Site><div className="wrap" style={{ paddingBlock: "56px 96px" }}>
       {me ? <AskName t={t.s} next={next} email={me.email} />
