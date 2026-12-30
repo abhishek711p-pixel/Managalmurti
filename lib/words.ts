@@ -12,8 +12,8 @@ export function payLine(o: Pick<Order, "payStatus" | "payMethod" | "total">, t: 
   delivery and the cash charge are taxed at the highest rate in the order.
   Returns null when the shop has no GSTIN or an item has no rate: then it is a plain receipt.
 */
-export function taxLines(o: Order, gstin: string) {
-  if (!gstin || !o.items.length || o.items.some((i) => i.gstRate === null)) return null;
+export function taxLines(o: Order, gstin: string, scheme = "regular") {
+  if (!gstin || scheme === "composition" || !o.items.length || o.items.some((i) => i.gstRate === null)) return null;
   let left = o.discount;
   const parts = o.items.map((i, n) => {
     const gross = i.price * i.qty;

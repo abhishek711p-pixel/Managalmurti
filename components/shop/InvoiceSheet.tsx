@@ -4,14 +4,15 @@ import { taxLines } from "@/lib/words";
 
 /* The same sheet for the customer and the shop. In English, because it is a tax document. */
 export function InvoiceSheet({ o, s }: { o: Order; s: Settings }) {
-  const tax = taxLines(o, s.gst);
+  const comp = Boolean(s.gst) && s.gstScheme === "composition";
+  const tax = taxLines(o, s.gst, s.gstScheme);
   const same = !s.state || s.state === o.address.state;
   const taxable = tax?.reduce((n, l) => n + l.taxable, 0) ?? 0, gst = tax?.reduce((n, l) => n + l.tax, 0) ?? 0;
   const half = Math.round(gst / 2);
   return (
     <article className="sheet">
       <header>
-        <div><h1>{tax ? "Tax invoice" : "Order receipt"}</h1><p>{o.invoiceNo ?? o.no}<br />{shortDay(o.invoiceAt ?? o.createdAt)}<br />Order {o.no}</p></div>
+        <div>{comp && <p className="sheet-comp">Composition taxable person, not eligible to collect tax on supplies</p>}<h1>{tax ? "Tax invoice" : comp ? "Bill of supply" : "Order receipt"}</h1><p>{o.invoiceNo ?? o.no}<br />{shortDay(o.invoiceAt ?? o.createdAt)}<br />Order {o.no}</p></div>
         <div><p className="sheet-name">{s.registeredName || "Mangalmurti Network"}</p><p className="prose">{s.address}</p>{s.state && <p>{s.state}</p>}{s.gst && <p>GSTIN {s.gst}</p>}<p>{[s.phone, s.email].filter(Boolean).join(", ")}</p></div>
       </header>
       <div className="sheet-to"><b>Deliver to</b><p>{o.name}<br />{[o.address.line, o.address.area].filter(Boolean).join(", ")}<br />{o.address.city}, {o.address.state} {o.address.pin}<br />{o.phone}</p><p>Payment: {o.payMethod === "cod" ? "Cash on delivery" : "Paid online"}{tax && <><br />Place of supply: {o.address.state}</>}</p></div>

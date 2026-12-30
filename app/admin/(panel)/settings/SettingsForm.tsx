@@ -5,7 +5,7 @@ import { submitSettings } from "../../actions";
 
 type Row = [key: keyof Settings, label: string, area?: boolean, hint?: string];
 const GROUPS: [string, Row[]][] = [
-  ["Company", [["registeredName", "Registered company name"], ["address", "Office address", true], ["state", "State the shop sells from", false, "Decides CGST and SGST, or IGST, on invoices."], ["fssai", "FSSAI licence number", false, "14 digits. Needed to sell food. Shown in the footer and on food products."], ["gst", "GSTIN", false, "With this and a GST rate on every product, customers get a tax invoice. Otherwise an order receipt."], ["phone", "Phone"], ["whatsapp", "WhatsApp number", false, "Adds a WhatsApp button to every product."], ["email", "Email"], ["hours", "Working hours"]]],
+  ["Company", [["registeredName", "Registered company name"], ["address", "Office address", true], ["state", "State the shop sells from", false, "Decides CGST and SGST, or IGST, on invoices."], ["fssai", "FSSAI licence number", false, "14 digits. Needed to sell food. Shown in the footer and on food products."], ["gst", "GSTIN", false, "With this and a GST rate on every product, customers get a tax invoice. Otherwise an order receipt."], ["gstScheme", "GST type"], ["phone", "Phone"], ["whatsapp", "WhatsApp number", false, "Adds a WhatsApp button to every product."], ["email", "Email"], ["hours", "Working hours"]]],
   ["Delivery and returns", [["deliveryCharge", "Delivery charge (₹)", false, "Empty means free delivery."], ["freeAbove", "Free delivery from (₹)"], ["deliveryDays", "How long delivery takes", false, "For example: 3 to 7 days"], ["pins", "PIN codes you deliver to", true, "Empty means all of India. Or list PIN codes or their first digits: 82, 560, 800001"], ["returnDays", "Days to ask for a return", false, "Counted from delivery. Empty means customers cannot ask on the website."]]],
   ["Cash on delivery", [["codFee", "Extra charge for cash (₹)", false, "Shown to the customer before they order."], ["codLimit", "Largest order for cash (₹)"]]],
   ["Grievance officer", [["complaintName", "Person who handles complaints"], ["complaintPhone", "Their phone"], ["complaintEmail", "Their email"]]],
@@ -27,9 +27,10 @@ export function SettingsForm({ s }: { s: Settings }) {
           <legend>{title}</legend>
           {rows.map(([key, label, area, hint]) => (
             <label className="field" key={key}><span>{label}</span>
-              {key === "state" ? <select name="state" defaultValue={s.state}><option value="">Choose one</option>{STATES.map((x) => <option key={x}>{x}</option>)}</select>
+              {key === "gstScheme" ? <select name="gstScheme" defaultValue={s.gstScheme}><option value="regular">Regular</option><option value="composition">Composition</option></select>
+                : key === "state" ? <select name="state" defaultValue={s.state}><option value="">Choose one</option>{STATES.map((x) => <option key={x}>{x}</option>)}</select>
                 : area ? <textarea name={key} defaultValue={s[key]} aria-invalid={Boolean(state.errors?.[key])} /> : <input name={key} defaultValue={s[key]} maxLength={2000} aria-invalid={Boolean(state.errors?.[key])} />}
-              {hint && <small>{hint}</small>}
+              {key === "gstScheme" ? <small>Composition: no GST is added, customers get a bill of supply, and orders are taken only for addresses in the state above. The GST portal shows which one you are under Taxpayer Type.</small> : hint && <small>{hint}</small>}
               {state.errors?.[key] && <span className="err" role="alert">{state.errors[key]}</span>}
             </label>
           ))}

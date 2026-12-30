@@ -203,6 +203,8 @@ export async function submitSettings(_: SettingsState, data: FormData): Promise<
   if (next.returnDays && !/^\d{1,3}$/.test(next.returnDays)) errors.returnDays = "Enter a number of days, for example 7.";
   if (next.pins && next.pins.split(/[\s,]+/).filter(Boolean).some((p) => !/^\d{1,6}$/.test(p))) errors.pins = "Use only PIN codes or their first digits, separated by commas.";
   if (next.gst && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test((next.gst = next.gst.toUpperCase().replace(/\s/g, "")))) errors.gst = "A GSTIN has 15 letters and numbers. Check it again.";
+  if (next.gstScheme !== "composition") next.gstScheme = "regular";
+  if (next.gstScheme === "composition" && !next.state) errors.state = "Composition dealers can sell only inside their own state. Choose it.";
   if (next.fssai && !/^\d{14}$/.test((next.fssai = next.fssai.replace(/\s/g, "")))) errors.fssai = "An FSSAI number has 14 digits.";
   if (next.whatsapp && !indianMobile(next.whatsapp)) errors.whatsapp = "Enter a 10 digit mobile number.";
   if (Object.keys(errors).length) return { errors };

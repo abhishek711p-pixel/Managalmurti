@@ -137,6 +137,8 @@ export const EMPTY_SETTINGS = {
   visionHi: "",
   state: "",
   fssai: "",
+  /* "composition": no GST is charged, a bill of supply is issued, and goods may not leave the shop's state */
+  gstScheme: "regular",
   /* selling: rupee amounts are typed as text, for example "49" */
   ordersOpen: "yes",
   codOn: "yes",

@@ -24,7 +24,7 @@ export default async function Checkout() {
     <Site>
       <div className="wrap page-head page-gold"><h1>{t.s.checkout}</h1></div>
       <div className="wrap">
-        <CheckoutForm t={t.s} sums={{ count, mrpTotal, subtotal, discount, coupon, delivery, codFee, total }} codAllowed={b.codAllowed} online={onlineReady()} ok={b.ok} saved={saved}
+        <CheckoutForm t={t.s} sums={{ count, mrpTotal, subtotal, discount, coupon, delivery, codFee, total }} codAllowed={b.codAllowed} online={onlineReady()} ok={b.ok} saved={saved} only={s.gstScheme === "composition" && s.state ? s.state : undefined}
           me={{ name: me.name, phone: me.phone ?? "", email: me.email }}
           bagList={<><BagRows lines={b.lines} />{!b.ok && <p className="err" role="alert">{t.s.pStock} <Link className="link" href="/bag">{t.s.viewBag}</Link></p>}</>}
           coupon={<CouponBox code={b.discount ? b.coupon : null} t={{ couponLabel: t.s.couponLabel, couponApply: t.s.couponApply, couponDrop: t.s.couponDrop }} />} />

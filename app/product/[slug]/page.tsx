@@ -52,6 +52,7 @@ export default async function ProductPage({ params }: Props) {
           <Buy id={p.id} variants={p.variants} max={MAX_QTY} open={s.ordersOpen === "yes"} t={t.s} sizes={t.sizes} out={t.out} low={t.lowLeft} ready={t.inStock} />
           <ul className="assure">
             <li>{!charge ? t.s.chargeFree : above ? fill(t.s.chargeFreeAbove, { amount: inr(charge), above: inr(above) }) : fill(t.s.chargeFrom, { amount: inr(charge) })}</li>
+            {s.gstScheme === "composition" && s.state && <li>{fill(t.s.stateOnly, { state: s.state })}</li>}
             <li><Link href="/policies/returns">{Number(s.returnDays) > 0 ? fill(t.s.returnDays, { n: s.returnDays }) : t.s.noReturnDays}</Link></li>
           </ul>
           {(p.description || label) && <h2>{t.details}</h2>}

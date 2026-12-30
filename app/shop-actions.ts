@@ -90,6 +90,7 @@ export async function submitOrder(_: FormState, d: FormData): Promise<FormState>
     if (!/^[1-9]\d{5}$/.test(address.pin)) errors.pin = t.s.ePin;
   }
   if (!errors.pin && !delivers(address.pin, s)) errors.pin = t.s.ePinNo;
+  if (s.gstScheme === "composition" && s.state && address.state !== s.state) errors[savedId && !errors.state ? "form" : "state"] = fill(t.s.eStateOnly, { state: s.state });
   const email = text(d, "email", 120);
   if (!mailOk(email)) errors.email = t.s.eEmail;
   const pay = text(d, "pay", 10);

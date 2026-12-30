@@ -486,3 +486,4 @@ details[open]:not(.menu) > summary::after { transform: translateY(2px) rotate(22
 @keyframes acc-turn { from { opacity: 0; transform: scale(.6) rotate(-40deg); } }
 .acc-orders .pile { min-width: 0; flex: none; }
 @media (max-width: 720px) { .acc-head::after { width: 300px; height: 300px; border-width: 50px; right: -150px; top: -120px; opacity: .12; } }
+.sheet-comp { font-weight: 700; margin-bottom: 6px; }

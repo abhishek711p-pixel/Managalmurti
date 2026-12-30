@@ -11,10 +11,10 @@ import { SumRows, type Sums } from "./SumRows";
 
 type Props = {
   t: ShopText; sums: Sums; codAllowed: boolean; online: boolean; ok: boolean; saved: SavedAddress[];
-  me: { name: string; phone: string; email: string }; bagList: React.ReactNode; coupon: React.ReactNode;
+  only?: string; me: { name: string; phone: string; email: string }; bagList: React.ReactNode; coupon: React.ReactNode;
 };
 
-export function CheckoutForm({ t, sums, codAllowed, online, ok, saved, me, bagList, coupon }: Props) {
+export function CheckoutForm({ t, sums, codAllowed, online, ok, saved, only, me, bagList, coupon }: Props) {
   const { errors, busy, props } = useShopForm(submitOrder);
   const [address, setAddress] = useState(saved[0]?.id ?? 0);
   const ways: PayMethod[] = [...(online ? ["online" as const] : []), ...(codAllowed ? ["cod" as const] : [])];
@@ -52,7 +52,7 @@ export function CheckoutForm({ t, sums, codAllowed, online, ok, saved, me, bagLi
               <div className="three">
                 <Field label={t.pin} name="pin" inputMode="numeric" autoComplete="shipping postal-code" maxLength={7} error={errors.pin} />
                 <Field label={t.city} name="city" autoComplete="shipping address-level2" maxLength={60} error={errors.city} />
-                <Field label={t.state} error={errors.state}><select name="state" autoComplete="shipping address-level1" defaultValue="" aria-invalid={Boolean(errors.state)}><option value="" disabled>{t.chooseState}</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select></Field>
+                <Field label={t.state} error={errors.state}><select name="state" autoComplete="shipping address-level1" defaultValue="" aria-invalid={Boolean(errors.state)}><option value="" disabled>{t.chooseState}</option>{(only ? [only] : STATES).map((s) => <option key={s}>{s}</option>)}</select></Field>
               </div>
               <p className="hint">{t.addressKept}</p>
             </>
