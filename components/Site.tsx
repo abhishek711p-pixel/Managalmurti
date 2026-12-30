@@ -86,7 +86,6 @@ export async function Site({ children, query = "", overlay = false }: { children
           <p className="foot-word" aria-hidden>{name[0]}</p>
           <div className="foot-end">
             <span>© {new Date().getFullYear()} Mangalmurti Network</span>
-            <a href="https://anuchaaya-org.vercel.app/" target="_blank" rel="noopener">Built by Anuchaaya</a>
           </div>
         </div>
       </footer>

@@ -8,8 +8,8 @@ import type { Address } from "./types";
 const COOKIE = "mm_user";
 const DAYS = 30;
 /** `phone` is only ever a number the customer proved with a code. It is empty after a Google login. */
-export type Customer = { id: string; name: string; phone: string | null; email: string; version: number };
-const COLS = "id, name, phone, email, version";
+export type Customer = { id: string; name: string; phone: string | null; email: string; version: number; joined: string; google: boolean };
+const COLS = "id, name, phone, email, version, created_at::text as joined, google_id is not null as google";
 
 export const cookieOptions = (maxAge: number) => ({
   httpOnly: true, sameSite: "lax" as const, path: "/", maxAge,
