@@ -151,4 +151,50 @@ create index withdrawals_open on withdrawals (status, created_at);
 alter table wallet_entries enable row level security;
 alter table withdrawals enable row level security;
 `,
+  /* The wallet book becomes append-only: nothing is ever changed or deleted, every move is a new line.
+     Pending commission sits in its own 'pending' wallet and is moved out with new lines on delivery. */
+  `
+alter table wallet_entries drop constraint wallet_entries_wallet_check;
+alter table wallet_entries add constraint wallet_entries_wallet_check check (wallet in ('cash', 'spend', 'pending'));
+alter table wallet_entries drop constraint wallet_entries_kind_check;
+alter table wallet_entries add constraint wallet_entries_kind_check check (kind in ('commission', 'release', 'void', 'reversal', 'spend', 'refund', 'withdraw', 'withdraw_back', 'move', 'adjust'));
+alter table wallet_entries add column goes_to text check (goes_to in ('cash', 'spend'));
+insert into wallet_entries (customer_id, wallet, amount, kind, order_id, from_customer, level, note, goes_to, at)
+  select customer_id, 'pending', -amount, 'void', order_id, from_customer, level, 'Order cancelled', wallet, at from wallet_entries where state = 'void';
+update wallet_entries set goes_to = wallet, wallet = 'pending', state = 'done' where state in ('pending', 'void');
+alter table orders add column commission_state text not null default 'none' check (commission_state in ('none', 'pending', 'paid', 'cancelled', 'taken_back'));
+update orders o set commission_state = case
+  when exists (select 1 from wallet_entries e where e.order_id = o.id and e.kind = 'reversal') then 'taken_back'
+  when exists (select 1 from wallet_entries e where e.order_id = o.id and e.kind = 'void') then 'cancelled'
+  when exists (select 1 from wallet_entries e where e.order_id = o.id and e.kind = 'commission' and e.wallet = 'pending') then 'pending'
+  when exists (select 1 from wallet_entries e where e.order_id = o.id and e.kind = 'commission') then 'paid'
+  else 'none' end;
+drop index wallet_owner;
+create index wallet_owner on wallet_entries (customer_id, id) include (wallet, amount, kind);
+create table wallet_totals (
+  customer_id text primary key references customers(id),
+  cash bigint not null default 0, spend bigint not null default 0, pending bigint not null default 0, earned bigint not null default 0,
+  upto bigint not null default 0);
+create table team_stats (customer_id text primary key references customers(id), total bigint not null default 0);
+create table team_levels (customer_id text not null references customers(id), level smallint not null, n int not null default 0, primary key (customer_id, level));
+create index customers_sponsor_at on customers (sponsor_id, sponsor_at);
+create table cache (key text primary key, value jsonb not null, at timestamptz not null default now());
+alter table wallet_totals enable row level security;
+alter table team_stats enable row level security;
+alter table team_levels enable row level security;
+alter table cache enable row level security;
+with recursive anc as (
+  select id as member, sponsor_id as up, 1 as lvl from customers where sponsor_id is not null
+  union all
+  select anc.member, c.sponsor_id, anc.lvl + 1 from anc join customers c on c.id = anc.up where c.sponsor_id is not null and anc.lvl < 100000),
+counted as (select up, count(*) as n from anc group by up),
+levels as (insert into team_levels (customer_id, level, n) select up, lvl, count(*) from anc where lvl <= 10 group by up, lvl returning 1)
+insert into team_stats (customer_id, total) select up, n from counted;
+`,
+  `
+create sequence order_no;
+select setval('order_no', (select n from counters where name = 'order'));
+update customers set code = 'MN' || substr(code, 3) where code like 'MM%';
+alter table customers alter column code set default ('MN' || nextval('member_no'));
+`,
 ];

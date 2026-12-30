@@ -80,7 +80,8 @@ export async function placeOrder(p: PlaceInput): Promise<{ no: string; token: st
     if (p.pay === "online" && !onlineReady()) return { problem: "online" as const };
     if (b.total !== p.seen) return { problem: "changed" as const };
 
-    const no = `MM${await nextNumber(q, "order")}`;
+    /* a sequence never makes two checkouts wait for each other; a number lost to a failed checkout is just skipped */
+    const no = `MM${(await q<{ n: string }>("select nextval('order_no') as n"))[0].n}`;
     const token = randomBytes(18).toString("base64url");
     const free = b.total === 0;
     const status: OrderStatus = p.pay === "online" && !free ? "pending_payment" : "placed";
@@ -137,7 +138,7 @@ async function move(q: Sql, no: string, to: OrderStatus, c: Change): Promise<boo
     const pay = o.pay_status === "paid" && o.total > 0 ? "refund_due" : o.pay_status === "pending" ? "none" : o.pay_status;
     await q("update orders set pay_status = $2 where id = $1", [o.id, pay]);
   }
-  await orderMoved(q, o as { id: number; customer_id: string | null; wallet_used: number }, to);
+  await orderMoved(q, o as { id: number; customer_id: string | null; wallet_used: number; commission_state: string }, to);
   await q("update orders set status = $2, reason = case when $3 <> '' then $3 else reason end where id = $1", [o.id, to, c.reason ?? ""]);
   await event(q, o.id, to, c.by, c.note ?? c.reason ?? "");
   return true;

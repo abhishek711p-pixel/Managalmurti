@@ -6,7 +6,7 @@ import { endSession, passwordMatches, requireAdmin, startSession } from "@/lib/a
 import { MAX_PHOTOS, storePhotos } from "@/lib/photos";
 import { sql } from "@/lib/db";
 import { indianMobile, paise as rupees } from "@/lib/format";
-import { adjustWallet, closeWithdrawal, setSponsor } from "@/lib/network";
+import { adjustWallet, closeWithdrawal, forgetTotals, setSponsor } from "@/lib/network";
 import { moveOrder, refundOrder, setShopNote } from "@/lib/orders";
 import { acknowledge, allow, getProduct, removePhotos, removeProduct, removeSamples, saveProduct, saveSettings, removeEnquiry, setEnquiryDone, setProductLive, setStock } from "@/lib/store";
 import { EMPTY_SETTINGS, isCategory, type OrderStatus, type Settings } from "@/lib/types";
@@ -226,11 +226,13 @@ export async function payWithdrawal(id: number, data: FormData) {
   const ref = text(data, "ref", 120);
   if (!ref) return;
   await closeWithdrawal(id, true, ref);
+  await forgetTotals();
   refresh();
 }
 export async function rejectWithdrawal(id: number, data: FormData) {
   await requireAdmin();
   await closeWithdrawal(id, false, text(data, "note", 200));
+  await forgetTotals();
   refresh();
 }
 export async function changeSponsor(customerId: string, data: FormData) {
@@ -244,5 +246,6 @@ export async function adjustMember(customerId: string, data: FormData) {
   const amount = rupees(text(data, "amount", 12)), note = text(data, "note", 200), wallet = data.get("wallet") === "spend" ? "spend" : "cash";
   if (Number.isNaN(amount) || amount <= 0 || !note) redirect(`/admin/customers/${customerId}?adjust=bad#network`);
   await adjustWallet(customerId, wallet, data.get("way") === "minus" ? -amount : amount, note);
+  await forgetTotals();
   refresh();
 }

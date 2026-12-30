@@ -2,7 +2,7 @@ import "server-only";
 import { currentCustomer } from "./customers";
 import { sql, type Sql } from "./db";
 import { paiseOr } from "./format";
-import { balances, rules } from "./network";
+import { balances, rules, share } from "./network";
 import { getSettings, iso } from "./store";
 import { MAX_QTY, type Coupon, type PayMethod, type Settings } from "./types";
 
@@ -100,7 +100,7 @@ export async function quote(q: Sql, id: string | null, pay: PayMethod | null, s:
   const [who] = id ? await q<{ customer_id: string | null; use_wallet: boolean; sponsor_id: string | null }>(
     "select b.customer_id, b.use_wallet, c.sponsor_id from bags b left join customers c on c.id = b.customer_id where b.id = $1", [id]) : [];
   const memberPct = r.on && who?.sponsor_id ? r.memberOff : 0;
-  const memberOff = Math.floor(((subtotal - discount) * memberPct) / 100);
+  const memberOff = memberPct ? share(subtotal - discount, r.memberOffBp) : 0;
   const after = subtotal - discount - memberOff;
   const freeAbove = paiseOr(s.freeAbove, 0);
   const delivery = !subtotal || (freeAbove > 0 && after >= freeAbove) ? 0 : paiseOr(s.deliveryCharge, 0);

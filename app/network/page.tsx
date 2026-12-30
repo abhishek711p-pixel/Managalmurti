@@ -8,7 +8,7 @@ import { currentCustomer, siteUrl } from "@/lib/customers";
 import { fill, inr, shortDay } from "@/lib/format";
 import { getText } from "@/lib/i18n";
 import type { ShopText } from "@/lib/i18n-shop";
-import { balances, directTeam, entries, member, REF_COOKIE, rules, split, teamLevels, withdrawals, type Entry } from "@/lib/network";
+import { balances, directTeam, entries, member, REF_COOKIE, rules, share, split, team as teamOf, withdrawals, type Entry } from "@/lib/network";
 import { getSettings } from "@/lib/store";
 
 export const metadata: Metadata = { title: "My network", robots: { index: false } };
@@ -25,12 +25,12 @@ export default async function Network() {
   const me = await currentCustomer();
   if (!me) redirect("/account/login?next=/network");
   const { t } = await getText();
-  const [m, s, b, levels, team, history, asks, site] = await Promise.all([member(me.id), getSettings(), balances(me.id), teamLevels(me.id), directTeam(me.id), entries(me.id), withdrawals({ customer: me.id }), siteUrl()]);
+  const [m, s, b, levels, team, history, asks, site] = await Promise.all([member(me.id), getSettings(), balances(me.id), teamOf(me.id), directTeam(me.id), entries(me.id), withdrawals({ customer: me.id }), siteUrl()]);
   if (!m) redirect("/account/login?next=/network");
   const r = rules(s);
   const link = `${site}/join/${m.code}`;
-  const total = levels.reduce((n, l) => n + l.n, 0);
-  const bill = 100000, ex = split(Math.floor((bill * (100 - r.memberOff)) / 100), ["a", "b", "c", "d"], r);
+  const total = levels.total;
+  const bill = 100000, ex = split(bill - share(bill, r.memberOffBp), ["a", "b", "c", "d"], r);
   const cards: [string, number, string?][] = [[t.s.nCash, b.cash], [t.s.nSpend, b.spend], [t.s.nPending, b.pending, t.s.nPendingHint], [t.s.nEarned, b.earned]];
 
   return (
@@ -77,7 +77,8 @@ export default async function Network() {
           <h2>{t.s.nTeam}</h2>
           {total === 0 ? <p className="soft">{t.s.nNoTeam}</p> : <>
             <p><b>{fill(t.s.nTeamTotal, { n: total.toLocaleString("en-IN") })}</b></p>
-            <ul className="net-levels">{levels.slice(0, 30).map((l) => <li key={l.level}><span>{fill(t.s.nLevel, { n: l.level })}</span><b>{l.n.toLocaleString("en-IN")}</b></li>)}</ul>
+            <ul className="net-levels">{levels.levels.map((l) => <li key={l.level}><span>{fill(t.s.nLevel, { n: l.level })}</span><b>{l.n.toLocaleString("en-IN")}</b></li>)}</ul>
+            {levels.levels.length >= levels.shown && <p className="hint">{fill(t.s.nLevelsNote, { n: levels.shown })}</p>}
             <h3>{t.s.nDirect}</h3>
             <ul className="net-team">{team.map((x) => (
               <li key={x.id}><b>{x.name || t.s.account}</b><span className="soft">{x.code}, {shortDay(new Date(x.joined).toISOString())}</span><span>{fill(t.s.nTheirTeam, { n: x.team })}</span></li>

@@ -17,7 +17,7 @@ export async function joinTeam(_: FormState, d: FormData): Promise<FormState> {
   if (!me) return { errors: { form: t.s.loginFirst } };
   if (!(await allow(`sponsor:${me.id}`, 10, 60))) return { errors: { code: t.s.tooMany } };
   const problem = await setSponsor(me.id, text(d, "code", 30));
-  if (problem) return { errors: { code: { unknown: t.s.nUnknown, self: t.s.nSelf, has: t.s.nHas, loop: t.s.nLoop }[problem] } };
+  if (problem) return { errors: { code: { unknown: t.s.nUnknown, self: t.s.nSelf, has: t.s.nHas, loop: t.s.nLoop, team: t.s.nTeamHas }[problem] } };
   refresh();
   return { saved: Date.now() };
 }
@@ -47,6 +47,7 @@ export async function withdraw(_: FormState, d: FormData): Promise<FormState> {
   if (!me) return { errors: { form: t.s.loginFirst } };
   const s = await getSettings();
   if (!rules(s).on) return { errors: { amount: t.s.nClosed } };
+  if (!(await allow(`money:${me.id}`, 20, 60))) return { errors: { amount: t.s.tooMany } };
   const amount = rupeesIn(text(d, "amount", 12));
   if (amount === null) return { errors: { amount: t.s.nAmountBad } };
   const problem = await requestWithdrawal(me.id, amount);
@@ -59,6 +60,7 @@ export async function moveMoney(_: FormState, d: FormData): Promise<FormState> {
   const me = await currentCustomer();
   const { t } = await getText();
   if (!me) return { errors: { form: t.s.loginFirst } };
+  if (!(await allow(`money:${me.id}`, 20, 60))) return { errors: { amount: t.s.tooMany } };
   const amount = rupeesIn(text(d, "amount", 12));
   if (amount === null) return { errors: { amount: t.s.nAmountBad } };
   const problem = await moveToSpend(me.id, amount);

@@ -5,11 +5,11 @@ import { STATUS } from "@/lib/admin-words";
 import { listAddresses } from "@/lib/customers";
 import { inr, shortDay } from "@/lib/format";
 import { customerExtras, listCustomers, listOrders } from "@/lib/orders";
-import { balances, directTeam, entries, member, teamLevels, withdrawals } from "@/lib/network";
+import { balances, directTeam, entries, member, team as teamOf, withdrawals } from "@/lib/network";
 import { adjustMember, changeSponsor } from "@/app/admin/actions";
 
 const KIND: Record<string, string> = { commission: "Commission", reversal: "Taken back", spend: "Spent on order", refund: "Wallet money back", withdraw: "Withdrawal", withdraw_back: "Withdrawal returned", move: "Moved between wallets", adjust: "Adjustment" };
-const SPONSOR: Record<string, string> = { unknown: "No member has that code.", self: "A member cannot sponsor themselves.", loop: "That member is in this member's own team, so it would make a circle.", has: "Already has a sponsor." };
+const SPONSOR: Record<string, string> = { unknown: "No member has that code.", self: "A member cannot sponsor themselves.", loop: "That member is in this member's own team, so it would make a circle.", has: "Already has a sponsor.", team: "Has a team already." };
 
 /* `key` is the account, or the phone number of someone who ordered before accounts were needed. */
 export default async function CustomerPage({ params, searchParams }: { params: Promise<{ key: string }>; searchParams: Promise<{ sponsor?: string; adjust?: string }> }) {
@@ -20,7 +20,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   const { rows } = await listOrders({ tab: "all", ...(c.account ? { customer: key } : { phone: key }), limit: 200 });
   const more = c.account ? { ...(await customerExtras(key)), addresses: await listAddresses(key) } : null;
   const sp = await searchParams;
-  const net = c.account ? await Promise.all([member(key), balances(key), teamLevels(key), directTeam(key), entries(key, 200), withdrawals({ customer: key })]) : null;
+  const net = c.account ? await Promise.all([member(key), balances(key), teamOf(key), directTeam(key), entries(key, 200), withdrawals({ customer: key })]) : null;
   return (
     <>
       <p><Link className="link" href="/admin/customers">Customers</Link></p>
@@ -31,12 +31,12 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         <span>{c.orders === 1 ? "1 order" : `${c.orders} orders`}, {inr(c.spent)}{c.joined && `. Joined ${shortDay(new Date(c.joined).toISOString())}`}</span>
       </p>
       {net && net[0] && (() => {
-        const [m, b, levels, team, history, asks] = net;
-        const total = levels.reduce((n, l) => n + l.n, 0);
+        const [m, b, counts, team, history, asks] = net;
+        const total = counts.total, levels = counts.levels;
         return (
           <section id="network" style={{ marginTop: 32 }}>
             <h2>Network</h2>
-            <p>Member code <b>{m!.code}</b>. Sponsor: {m!.sponsorId ? <Link className="link" href={`/admin/customers/${m!.sponsorId}`}>{m!.sponsorName || "No name"} ({m!.sponsorCode})</Link> : "none"}. Team: {total} {total ? `(${levels.slice(0, 8).map((l) => `level ${l.level}: ${l.n}`).join(", ")}${levels.length > 8 ? ", ..." : ""})` : ""}</p>
+            <p>Member code <b>{m!.code}</b>. Sponsor: {m!.sponsorId ? <Link className="link" href={`/admin/customers/${m!.sponsorId}`}>{m!.sponsorName || "No name"} ({m!.sponsorCode})</Link> : "none"}. Team: {total} {total ? `(${levels.map((l) => `level ${l.level}: ${l.n}`).join(", ")})` : ""}</p>
             <p className="money-line"><span>Withdrawable <b>{inr(b.cash)}</b></span><span>Shopping <b>{inr(b.spend)}</b></span><span>Pending <b>{inr(b.pending)}</b></span><span>Earned <b>{inr(b.earned)}</b></span></p>
             {m!.payout.holder && <p className="hint">Pays to {[m!.payout.holder, m!.payout.upi && `UPI ${m!.payout.upi}`, m!.payout.account && `A/c ${m!.payout.account}, IFSC ${m!.payout.ifsc}`, m!.payout.pan && `PAN ${m!.payout.pan}`].filter(Boolean).join(", ")}</p>}
             <details><summary>Change sponsor</summary>

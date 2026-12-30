@@ -74,4 +74,16 @@ function db() {
 
 export const sql: Sql = async (text, params) => (await db()).sql(text, params);
 /** Everything inside succeeds together or not at all. Use only the `sql` it hands you. */
-export const tx = async <T,>(job: (sql: Sql) => Promise<T>) => (await db()).tx(job);
+/** Runs a transaction. If the database had to stop it because two transactions waited on each other
+    (deadlock) or clashed, it is tried again, up to three times, after a short random wait. */
+export const tx = async <T,>(job: (sql: Sql) => Promise<T>): Promise<T> => {
+  const d = await db();
+  for (let attempt = 1; ; attempt++) {
+    try { return await d.tx(job); }
+    catch (e) {
+      const code = (e as { code?: string }).code;
+      if (attempt >= 3 || (code !== "40P01" && code !== "40001")) throw e;
+      await new Promise((r) => setTimeout(r, 20 + Math.random() * 80 * attempt));
+    }
+  }
+};
