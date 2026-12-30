@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { inr } from "@/lib/format";
 import { dashboard, orderCounts, releaseUnpaid } from "@/lib/orders";
 import { googleReady } from "@/lib/google";
-import { smsReady } from "@/lib/otp";
+import { showsCodes, smsReady } from "@/lib/otp";
 import { onlineReady, testMode, webhookReady } from "@/lib/razorpay";
 import { getSettings, listEnquiries, listProducts } from "@/lib/store";
 import { SalesChart } from "./SalesChart";
@@ -30,7 +30,8 @@ export default async function Today() {
     !(s.policyPrivacy && s.policyTerms && s.policyReturns && s.policyShipping && s.policyComplaints) && ["Write all five policies.", "/admin/settings"],
     !s.deliveryCharge && ["Set the delivery charge. Until then delivery is free.", "/admin/settings"],
     !s.returnDays && ["Set how many days customers have to ask for a return. Until then they cannot ask on the website.", "/admin/settings"],
-    !smsReady() && !googleReady() && ["Customers cannot log in on a live site yet. Set up mobile OTP or Google login.", "/admin/settings"],
+    showsCodes() && process.env.NODE_ENV === "production" && ["Login is in test mode: the OTP shows on the screen, so anyone can log in as any number. Remove OTP_SHOW_CODES before real customers come.", "/admin/settings"],
+    !smsReady() && !googleReady() && !showsCodes() && ["Customers cannot log in on a live site yet. Set up mobile OTP or Google login.", "/admin/settings"],
     !onlineReady() && ["Add the Razorpay keys to take online payments. Until then only cash on delivery works.", "/admin/settings"],
     onlineReady() && testMode() && ["Razorpay is in test mode. No real money moves.", "/admin/settings"],
     onlineReady() && !webhookReady() && ["Set up the Razorpay webhook, so payments are caught even if a customer closes the page.", "/admin/settings"],

@@ -143,6 +143,10 @@ export function addEnquiry(e: { type: EnquiryType; name: string; phone: string; 
     return enquiry(r);
   });
 }
+/** Complaints are kept as a record and cannot be deleted. Returns false for one. */
+export async function removeEnquiry(id: string) {
+  return (await sql("delete from enquiries where id = $1 and type <> 'complaint' returning id", [id])).length > 0;
+}
 export async function setEnquiryDone(id: string, done: boolean, reply?: string) {
   await sql("update enquiries set done_at = case when $2 then now() else null end, acknowledged_at = case when $2 then coalesce(acknowledged_at, now()) else acknowledged_at end, reply = coalesce($3, reply) where id = $1", [id, done, reply ?? null]);
 }

@@ -5,12 +5,13 @@ import { sql } from "./db";
 
 /*
   Login codes by SMS, sent through MSG91. Off until MSG91_AUTH_KEY and MSG91_TEMPLATE_ID are set.
-  While developing without those keys, the code is shown on the page instead. Never on a live site.
+  While developing without those keys, the code is shown on the page instead.
+  OTP_SHOW_CODES=1 does the same on a live site, for a review link only: then anyone can log in as any number.
 */
 const key = () => process.env.MSG91_AUTH_KEY ?? "";
 const template = () => process.env.MSG91_TEMPLATE_ID ?? "";
 export const smsReady = () => Boolean(key() && template());
-export const showsCodes = () => !smsReady() && process.env.NODE_ENV !== "production";
+export const showsCodes = () => !smsReady() && (process.env.NODE_ENV !== "production" || process.env.OTP_SHOW_CODES === "1");
 export const phoneLoginReady = () => smsReady() || showsCodes();
 
 export const RESEND_SECONDS = 30;

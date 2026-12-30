@@ -96,3 +96,8 @@
 .btn-small { min-height: 40px; padding: 4px 18px; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .known { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px; margin-top: 36px; } .known ul { display: grid; gap: 10px; margin-top: 10px; } .known p { margin-top: 10px; }
+.enq-acts { display: grid; justify-items: end; align-content: start; gap: 6px; }
+.enq-del summary { font-weight: 600; padding: 6px 0; }
+.enq-del form { display: grid; gap: 10px; justify-items: end; max-width: 260px; text-align: right; margin-top: 6px; }
+.btn-red { background: var(--brick); border-color: var(--brick); } .btn-red:hover { background: #8a2f1d; border-color: #8a2f1d; }
+@media (max-width: 720px) { .adm .enq { grid-template-columns: 1fr; } .enq-acts { justify-items: start; } .enq-del form { justify-items: start; text-align: left; } }

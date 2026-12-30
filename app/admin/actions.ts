@@ -7,7 +7,7 @@ import { MAX_PHOTOS, storePhotos } from "@/lib/photos";
 import { sql } from "@/lib/db";
 import { indianMobile, paise as rupees } from "@/lib/format";
 import { moveOrder, refundOrder, setShopNote } from "@/lib/orders";
-import { acknowledge, allow, getProduct, removePhotos, removeProduct, removeSamples, saveProduct, saveSettings, setEnquiryDone, setProductLive, setStock } from "@/lib/store";
+import { acknowledge, allow, getProduct, removePhotos, removeProduct, removeSamples, saveProduct, saveSettings, removeEnquiry, setEnquiryDone, setProductLive, setStock } from "@/lib/store";
 import { EMPTY_SETTINGS, isCategory, type OrderStatus, type Settings } from "@/lib/types";
 
 const text = (data: FormData, key: string, max: number) => {
@@ -115,6 +115,11 @@ export async function deleteSamples() {
 export async function markEnquiry(id: string, done: boolean, data?: FormData) {
   await requireAdmin();
   await setEnquiryDone(id, done, data ? text(data, "reply", 2000) || undefined : undefined);
+  refresh();
+}
+export async function deleteEnquiry(id: string) {
+  await requireAdmin();
+  await removeEnquiry(id);
   refresh();
 }
 export async function acknowledgeComplaint(id: string) {

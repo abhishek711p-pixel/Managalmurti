@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { day, shortDay } from "@/lib/format";
 import { listEnquiries } from "@/lib/store";
-import { acknowledgeComplaint, markEnquiry } from "../../actions";
+import { acknowledgeComplaint, deleteEnquiry, markEnquiry } from "../../actions";
 
 const KIND = { distributor: "Distributor", contact: "Contact form", product: "Product", complaint: "Complaint" } as const;
 const after = (iso: string, hours: number) => new Date(new Date(iso).getTime() + hours * 3600_000);
@@ -28,8 +28,11 @@ export default async function Enquiries() {
               {e.reply && <p className="prose"><b>What was done:</b> {e.reply}</p>}
               {c && !e.done && <details><summary>Settle this complaint</summary><form action={markEnquiry.bind(null, e.id, true)} className="form"><label className="field"><span>What was done</span><textarea name="reply" maxLength={2000} required /></label><div><button className="btn">Mark as settled</button></div></form></details>}
             </div>
-            {c && !e.done && !e.acknowledgedAt ? <form action={acknowledgeComplaint.bind(null, e.id)}><button className="btn btn-line">I have replied to the customer</button></form>
-              : (!c || e.done) && <form action={markEnquiry.bind(null, e.id, !e.done)}><button className="quiet" aria-label={`${e.done ? "Reopen" : "Mark as answered"}: ${e.name}`}>{e.done ? "Reopen" : "Mark as answered"}</button></form>}
+            <div className="enq-acts">
+              {c && !e.done && !e.acknowledgedAt ? <form action={acknowledgeComplaint.bind(null, e.id)}><button className="btn btn-line">I have replied to the customer</button></form>
+                : (!c || e.done) && <form action={markEnquiry.bind(null, e.id, !e.done)}><button className="quiet" aria-label={`${e.done ? "Reopen" : "Mark as answered"}: ${e.name}`}>{e.done ? "Reopen" : "Mark as answered"}</button></form>}
+              {!c && <details className="enq-del"><summary className="red">Delete</summary><form action={deleteEnquiry.bind(null, e.id)}><p>Delete this message from {e.name}? It cannot be brought back.</p><button className="btn btn-red">Yes, delete</button></form></details>}
+            </div>
           </article>
         );
       })}
